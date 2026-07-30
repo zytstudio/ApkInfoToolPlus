@@ -1,4 +1,4 @@
-import 'package:apk_info_tool/gen/strings.g.dart';
+import 'package:apk_info_tool/utils/i18n_manager.dart';
 import 'package:apk_info_tool/pages/info_page.dart';
 import 'package:apk_info_tool/pages/install_page.dart';
 import 'package:apk_info_tool/pages/pages.dart';

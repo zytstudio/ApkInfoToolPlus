@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:apk_info_tool/gen/strings.g.dart';
+import 'package:apk_info_tool/utils/i18n_manager.dart';
 import 'package:apk_info_tool/models/split_type.dart';
 import 'package:apk_info_tool/utils/command_tools.dart';
 import 'package:apk_info_tool/utils/logger.dart';

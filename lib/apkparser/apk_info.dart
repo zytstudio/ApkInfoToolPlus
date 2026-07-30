@@ -6,7 +6,7 @@ import 'dart:ui';
 
 import 'package:apk_info_tool/apkparser/adaptive_icon_renderer.dart';
 import 'package:apk_info_tool/config.dart';
-import 'package:apk_info_tool/gen/strings.g.dart';
+import 'package:apk_info_tool/utils/i18n_manager.dart';
 import 'package:apk_info_tool/utils/command_tools.dart';
 import 'package:apk_info_tool/utils/logger.dart';
 import 'package:apk_info_tool/utils/vector_to_svg.dart';

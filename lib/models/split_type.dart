@@ -1,4 +1,4 @@
-import 'package:apk_info_tool/gen/strings.g.dart';
+import 'package:apk_info_tool/utils/i18n_manager.dart';
 
 enum SplitType {
   base,

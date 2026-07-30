@@ -193,6 +193,16 @@ List<String> _findI18nDirectories() {
   return dirs;
 }
 
+dynamic get t => I18nManager.instance.current;
+
+List<Locale> supportedLocales() =>
+    I18nManager.instance.languages.map((l) {
+      final parts = l.locale.split(RegExp(r'[-_]'));
+      return parts.length >= 2
+          ? Locale(parts[0], parts[1])
+          : Locale(parts[0]);
+    }).toList();
+
 Future<List<LanguageInfo>> _loadLanguages({List<String>? extraDirs}) async {
   final localeMap = <String, LanguageInfo>{};
 

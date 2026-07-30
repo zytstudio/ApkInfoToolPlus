@@ -2,7 +2,7 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:apk_info_tool/apkparser/apk_info.dart';
-import 'package:apk_info_tool/gen/strings.g.dart';
+import 'package:apk_info_tool/utils/i18n_manager.dart';
 import 'package:apk_info_tool/main.dart';
 import 'package:apk_info_tool/pages/install_dialog.dart';
 import 'package:apk_info_tool/pages/pages.dart';

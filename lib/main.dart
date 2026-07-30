@@ -1,5 +1,4 @@
 import 'package:apk_info_tool/config.dart';
-import 'package:apk_info_tool/gen/strings.g.dart';
 import 'package:apk_info_tool/pages/home_page.dart';
 import 'package:apk_info_tool/pages/setting_page.dart';
 import 'package:apk_info_tool/theme/theme_manager.dart';
