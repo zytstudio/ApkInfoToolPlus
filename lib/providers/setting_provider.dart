@@ -1,5 +1,4 @@
 import 'package:apk_info_tool/config.dart';
-import 'package:apk_info_tool/gen/strings.g.dart';
 import 'package:apk_info_tool/utils/i18n_manager.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';

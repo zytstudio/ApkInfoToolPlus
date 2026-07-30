@@ -1,7 +1,6 @@
 import 'dart:io';
 
 import 'package:apk_info_tool/config.dart';
-import 'package:apk_info_tool/gen/strings.g.dart';
 import 'package:apk_info_tool/utils/i18n_manager.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';

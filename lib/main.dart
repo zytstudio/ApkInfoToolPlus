@@ -95,7 +95,7 @@ class _MyAppState extends ConsumerState<MyApp> {
     return MaterialApp(
       navigatorKey: _navigatorKey,
       locale: locale,
-      supportedLocales: AppLocaleUtils.supportedLocales,
+      supportedLocales: supportedLocales(),
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       title: t.title,
       initialRoute: "/",
