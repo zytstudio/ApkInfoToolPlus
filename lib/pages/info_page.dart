@@ -207,6 +207,7 @@ class _APKInfoPageState extends ConsumerState<APKInfoPage> {
   @override
   void initState() {
     super.initState();
+    I18nManager.instance.addListener(_onLocaleChanged);
     // 延时以保证初始化一次
     Future.delayed(Duration.zero).then((value) {
       updateActions();
@@ -218,6 +219,17 @@ class _APKInfoPageState extends ConsumerState<APKInfoPage> {
     } else if (apkByArgs.isNotEmpty) {
       openApk(apkByArgs);
     }
+  }
+
+  @override
+  void dispose() {
+    I18nManager.instance.removeListener(_onLocaleChanged);
+    super.dispose();
+  }
+
+  void _onLocaleChanged() {
+    updateActions();
+    setState(() {});
   }
 
   List<Widget> _buildActions(FileState fileState) {

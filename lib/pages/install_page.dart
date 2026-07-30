@@ -19,10 +19,19 @@ class _APKInstallPageState extends ConsumerState<APKInstallPage> {
   @override
   void initState() {
     super.initState();
+    I18nManager.instance.addListener(_onLocaleChanged);
     Future.delayed(Duration.zero).then((value) {
       updateActions();
     });
   }
+
+  @override
+  void dispose() {
+    I18nManager.instance.removeListener(_onLocaleChanged);
+    super.dispose();
+  }
+
+  void _onLocaleChanged() => setState(() {});
 
   @override
   Widget build(BuildContext context) {

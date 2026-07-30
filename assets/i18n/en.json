@@ -89,6 +89,8 @@
     "reset": "Reset",
     "language": "Language",
     "language_auto": "Auto (System)",
+    "import_language": "Import Language File",
+    "custom_suffix": " (Custom)",
     "icon_row_span": "Icon Row Span",
     "parser_engine": "Parser Engine",
     "parser_engine_aapt2": "aapt2 (External, Better Compatibility)",

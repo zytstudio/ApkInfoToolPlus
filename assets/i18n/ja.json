@@ -96,6 +96,8 @@
     "reset": "リセット",
     "language": "言語",
     "language_auto": "自動 (システムに従う)",
+    "import_language": "言語ファイルをインポート",
+    "custom_suffix": "（カスタム）",
     "icon_row_span": "アイコン表示行数",
     "parser_engine": "解析エンジン",
     "parser_engine_aapt2": "aapt2 (外部ツール, 互換性良好)",

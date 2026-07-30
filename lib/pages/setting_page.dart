@@ -36,9 +36,18 @@ class _SettingPageState extends ConsumerState<SettingPage> {
   @override
   void initState() {
     super.initState();
+    I18nManager.instance.addListener(_onLocaleChanged);
     _maxLinesController.text = ref.read(
         uiConfigStateProvider.select((value) => value.textMaxLines.toString()));
   }
+
+  @override
+  void dispose() {
+    I18nManager.instance.removeListener(_onLocaleChanged);
+    super.dispose();
+  }
+
+  void _onLocaleChanged() => setState(() {});
 
   void openFilePicker(ValueChanged<String> cb) async {
     var result = await FilePicker.platform.pickFiles(
@@ -52,6 +61,33 @@ class _SettingPageState extends ConsumerState<SettingPage> {
     if (file != null && file.path != null) {
       cb(file.path!);
     }
+  }
+
+  void _importLanguage() async {
+    final result = await FilePicker.platform.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: ['json'],
+      dialogTitle: t.settings.import_language,
+      lockParentWindow: true,
+    );
+    final file = result?.files.single;
+    if (file == null || file.path == null) return;
+    try {
+      await I18nManager.instance.importLanguage(file.path!);
+      if (mounted) setState(() {});
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+      }
+    }
+  }
+
+  void _removeLanguage(String locale) async {
+    final index = I18nManager.instance.languages
+        .indexWhere((l) => l.locale == locale && l.isCustom);
+    if (index < 0) return;
+    await I18nManager.instance.removeLanguage(index);
+    if (mounted) setState(() {});
   }
 
   void resetToDefaultPath(String toolType) async {
@@ -497,27 +533,87 @@ class _SettingPageState extends ConsumerState<SettingPage> {
       children: [
         ListTile(
           title: Text(t.settings.language),
-          trailing: DropdownButton<String>(
-            value: ref
-                .watch(settingStateProvider.select((value) => value.language)),
-            items: [
-              DropdownMenuItem(
-                value: Config.kLanguageAuto,
-                child: Text(t.settings.language_auto),
-              ),
-              for (final lang in I18nManager.instance.languages)
-                DropdownMenuItem(
-                  value: lang.locale,
-                  child: Text(lang.name),
+          trailing: Theme(
+            data: Theme.of(context).copyWith(
+              dropdownMenuTheme: DropdownMenuThemeData(
+                inputDecorationTheme: InputDecorationTheme(
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
                 ),
-            ],
-            onChanged: (String? value) {
-              if (value != null) {
-                ref.read(settingStateProvider.notifier).setLanguage(value);
-              }
-            },
+              ),
+            ),
+            child: DropdownButton<String>(
+              underline: const SizedBox(),
+              dropdownColor: Theme.of(context).colorScheme.surfaceContainer,
+              borderRadius: BorderRadius.circular(8),
+              value: ref
+                  .watch(settingStateProvider.select((value) => value.language)),
+              items: [
+                DropdownMenuItem(
+                  value: Config.kLanguageAuto,
+                  child: Text(t.settings.language_auto),
+                ),
+                for (final lang in I18nManager.instance.languages)
+                  DropdownMenuItem(
+                    value: lang.locale,
+                    child: Text(lang.isCustom ? '${lang.name}${t.settings.custom_suffix}' : lang.name),
+                  ),
+                DropdownMenuItem(
+                  value: '__import__',
+                  child: Row(
+                    children: [
+                      Icon(Icons.add, size: 16),
+                      SizedBox(width: 8),
+                      Text(t.settings.import_language),
+                    ],
+                  ),
+                ),
+              ],
+              onChanged: (String? value) {
+                if (value == null) return;
+                if (value == '__import__') {
+                  _importLanguage();
+                } else {
+                  ref.read(settingStateProvider.notifier).setLanguage(value);
+                }
+              },
+            ),
           ),
         ),
+        if (I18nManager.instance.languages.any((l) => l.isCustom))
+          Padding(
+            padding: const EdgeInsets.only(left: 16, bottom: 8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (final lang in I18nManager.instance.languages.where((l) => l.isCustom))
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text('${lang.name}${t.settings.custom_suffix}'),
+                        ),
+                        InkWell(
+                          borderRadius: BorderRadius.circular(12),
+                          onTap: () async {
+                            await I18nManager.instance.removeLanguage(
+                              I18nManager.instance.languages.indexOf(lang),
+                            );
+                            if (mounted) setState(() {});
+                          },
+                          child: Padding(
+                            padding: const EdgeInsets.all(4),
+                            child: Icon(Icons.close, size: 16, color: Theme.of(context).colorScheme.error),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ),
         ListTile(
           title: Text(t.settings.theme_color),
           trailing: Container(

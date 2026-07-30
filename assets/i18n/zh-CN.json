@@ -96,6 +96,8 @@
     "reset": "重置",
     "language": "语言",
     "language_auto": "自动 (跟随系统)",
+    "import_language": "导入语言文件",
+    "custom_suffix": "（自定义）",
     "icon_row_span": "图标显示行数",
     "parser_engine": "解析引擎",
     "parser_engine_aapt2": "aapt2 (外部工具, 兼容性好)",

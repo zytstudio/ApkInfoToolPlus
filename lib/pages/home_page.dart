@@ -20,13 +20,17 @@ class _HomePageState extends ConsumerState<HomePage>
   void initState() {
     super.initState();
     windowManager.addListener(this);
+    I18nManager.instance.addListener(_onLocaleChanged);
   }
 
   @override
   void dispose() {
     windowManager.removeListener(this);
+    I18nManager.instance.removeListener(_onLocaleChanged);
     super.dispose();
   }
+
+  void _onLocaleChanged() => setState(() {});
 
   @override
   Widget build(BuildContext context) {

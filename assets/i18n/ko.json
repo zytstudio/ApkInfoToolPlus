@@ -96,6 +96,8 @@
     "reset": "초기화",
     "language": "언어",
     "language_auto": "자동 (시스템 따라)",
+    "import_language": "언어 파일 가져오기",
+    "custom_suffix": "（사용자 정의）",
     "icon_row_span": "아이콘 표시 행 수",
     "parser_engine": "파서 엔진",
     "parser_engine_aapt2": "aapt2 (외부 도구, 호환성 우수)",

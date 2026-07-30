@@ -79,11 +79,20 @@ class _InstallDialogState extends State<InstallDialog> {
   @override
   void initState() {
     super.initState();
+    I18nManager.instance.addListener(_onLocaleChanged);
     _loadDevices();
     if (widget.isXapk) {
       _loadSplitApks();
     }
   }
+
+  @override
+  void dispose() {
+    I18nManager.instance.removeListener(_onLocaleChanged);
+    super.dispose();
+  }
+
+  void _onLocaleChanged() => setState(() {});
 
   Future<void> _loadDevices() async {
     setState(() {
