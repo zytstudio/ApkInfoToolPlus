@@ -74,6 +74,12 @@ class Config {
   static final parserEngine = ConfigItem("parser_engine", kParserBuiltin);
   static final maxLines = ConfigItem("max_lines", 6);
   static final themeColor = ConfigItem("theme_color", Colors.blue.value);
+
+  static const kThemeModeSystem = "system";
+  static const kThemeModeLight = "light";
+  static const kThemeModeDark = "dark";
+  static final themeMode = ConfigItem("theme_mode", kThemeModeSystem);
+
   static final titleWidth = ConfigItem("title_width", 100.0);
   static final language = ConfigItem("language", kLanguageAuto);
   static final iconRowSpan = ConfigItem("icon_row_span", 2);
@@ -91,6 +97,7 @@ class Config {
     enableDebug,
     maxLines,
     themeColor,
+    themeMode,
     titleWidth,
     language,
     iconRowSpan,

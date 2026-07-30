@@ -24,7 +24,7 @@ enum SplitType {
     return SplitType.unknown;
   }
 
-  String getDisplayText(Translations t) {
+  String getDisplayText() {
     switch (this) {
       case SplitType.base:
         return t.install.split_type.base;

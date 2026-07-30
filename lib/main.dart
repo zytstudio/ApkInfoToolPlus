@@ -3,6 +3,7 @@ import 'package:apk_info_tool/gen/strings.g.dart';
 import 'package:apk_info_tool/pages/home_page.dart';
 import 'package:apk_info_tool/pages/setting_page.dart';
 import 'package:apk_info_tool/theme/theme_manager.dart';
+import 'package:apk_info_tool/utils/i18n_manager.dart';
 import 'package:apk_info_tool/utils/logger.dart';
 import 'package:apk_info_tool/utils/tool_paths.dart';
 import 'package:flutter/foundation.dart';
@@ -17,14 +18,7 @@ late PackageInfo packageInfo;
 
 String apkByArgs = "";
 
-bool get isDesktop {
-  if (kIsWeb) return false;
-  return [
-    TargetPlatform.windows,
-    TargetPlatform.linux,
-    TargetPlatform.macOS,
-  ].contains(defaultTargetPlatform);
-}
+final _navigatorKey = GlobalKey<NavigatorState>();
 
 void main(List<String> arguments) async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -44,39 +38,70 @@ void main(List<String> arguments) async {
 
   if (isDesktop) {
     await windowManager.ensureInitialized();
+  }
+
+  await I18nManager.instance.init();
+
+  final lang = Config.language.value;
+  if (lang.isNotEmpty && lang != Config.kLanguageAuto) {
+    I18nManager.instance.setLanguageByLocale(lang);
+  }
+
+  if (isDesktop) {
     windowManager.waitUntilReadyToShow().then((_) async {
       await windowManager.setMinimumSize(const Size(400, 400));
       await windowManager.setSize(const Size(500, 600));
       await windowManager.setTitle('${t.title} v${packageInfo.version}');
       await windowManager.show();
-      // await windowManager.setPreventClose(true);
     });
   }
-  final lang = Config.language.value;
-  if (lang.isEmpty || lang == Config.kLanguageAuto) {
-    LocaleSettings.useDeviceLocale();
-  } else {
-    LocaleSettings.setLocaleRaw(lang);
-  }
-  runApp(ProviderScope(child: TranslationProvider(child: const MyApp())));
+
+  runApp(const ProviderScope(child: MyApp()));
 }
 
-final _navigatorKey = GlobalKey<NavigatorState>();
-
-class MyApp extends ConsumerWidget {
+class MyApp extends ConsumerStatefulWidget {
   const MyApp({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<MyApp> createState() => _MyAppState();
+}
+
+class _MyAppState extends ConsumerState<MyApp> {
+  @override
+  void initState() {
+    super.initState();
+    I18nManager.instance.addListener(_onLocaleChanged);
+  }
+
+  @override
+  void dispose() {
+    I18nManager.instance.removeListener(_onLocaleChanged);
+    super.dispose();
+  }
+
+  void _onLocaleChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final localeStr = I18nManager.instance.currentLocale;
+    final parts = localeStr.split(RegExp(r'[-_]'));
+    final locale = parts.length >= 2
+        ? Locale(parts[0], parts[1])
+        : Locale(parts[0]);
+
     final themeManager = ref.watch(themeManagerProvider);
     return MaterialApp(
       navigatorKey: _navigatorKey,
-      locale: TranslationProvider.of(context).flutterLocale,
+      locale: locale,
       supportedLocales: AppLocaleUtils.supportedLocales,
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       title: t.title,
       initialRoute: "/",
-      theme: themeManager.themeData,
+      theme: themeManager.lightTheme,
+      darkTheme: themeManager.darkTheme,
+      themeMode: themeManager.themeModeEnum,
       routes: {
         "/": (context) => const HomePage(),
         "setting": (context) => const SettingPage(),
@@ -122,4 +147,13 @@ class _GlobalShortcuts extends StatelessWidget {
       child: child,
     );
   }
+}
+
+bool get isDesktop {
+  if (kIsWeb) return false;
+  return [
+    TargetPlatform.windows,
+    TargetPlatform.linux,
+    TargetPlatform.macOS,
+  ].contains(defaultTargetPlatform);
 }

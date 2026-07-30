@@ -380,7 +380,7 @@ class _InstallDialogState extends State<InstallDialog> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        type.getDisplayText(t),
+                        type.getDisplayText(),
                         style: Theme.of(context).textTheme.titleSmall,
                       ),
                       const SizedBox(height: 4),

@@ -5,6 +5,7 @@ class AndroidVersion {
   }
 
   static const _versions = {
+    37: "Android 17",
     36: "Android 16",
     35: "Android 15",
     34: "Android 14",

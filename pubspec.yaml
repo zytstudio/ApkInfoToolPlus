@@ -18,8 +18,6 @@ dependencies:
   path_provider: ^2.1.2
   url_launcher: ^6.2.1
   package_info_plus: ^9.0.0
-  slang: ^4.3.0
-  slang_flutter: ^4.3.0
   intl: 0.20.2
   file_picker: ^10.3.8
   window_manager: ^0.5.1
@@ -44,7 +42,6 @@ dev_dependencies:
     sdk: flutter
   flutter_lints: ^6.0.0
   inno_bundle: ^0.11.2
-  slang_build_runner: ^4.3.0
   riverpod_lint: ^3.0.3
   riverpod_generator: ^4.0.0+1
   build_runner: ^2.4.13
@@ -54,6 +51,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/image/icon.png
+    - assets/i18n/
 
 inno_bundle:
   id: 8cdac933-dde4-5d06-985d-4c99f7247903
@@ -61,4 +59,9 @@ inno_bundle:
   name: ApkInfoTool
   languages:
     - english
+  file_extensions_associations:
+    - .apk
+    - .xapk
+    - .apkm
+    - .apks
 #    - chinesesimplified

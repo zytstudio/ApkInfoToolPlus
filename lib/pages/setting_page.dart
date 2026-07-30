@@ -482,31 +482,13 @@ class _SettingPageState extends ConsumerState<SettingPage> {
           },
         ),
         if (FileAssociationManager.isSupported)
-          ListTile(
-            title: Text(t.settings.file_association),
-            trailing: TextButton(
-              onPressed: () async {
-                try {
-                  await FileAssociationManager.openDefaultAppsSettings();
-                } catch (e) {
-                  if (!mounted) return;
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(t.settings.cannot_open_settings),
-                    ),
-                  );
-                }
-              },
-              child: Text(t.settings.open_settings),
-            ),
-          ),
+          _FileAssociationTile(),
       ],
     );
   }
 
   Widget _buildAppearanceSection() {
-    final themeColor =
-        ref.watch(themeManagerProvider.select((value) => value.themeColor));
+    final themeManager = ref.watch(themeManagerProvider);
     final iconRowSpan =
         ref.watch(uiConfigStateProvider.select((value) => value.iconRowSpan));
     return _buildSettingCard(
@@ -523,14 +505,11 @@ class _SettingPageState extends ConsumerState<SettingPage> {
                 value: Config.kLanguageAuto,
                 child: Text(t.settings.language_auto),
               ),
-              DropdownMenuItem(
-                value: AppLocale.en.languageCode,
-                child: Text('English'),
-              ),
-              DropdownMenuItem(
-                value: AppLocale.zhCn.languageCode,
-                child: Text('简体中文'),
-              ),
+              for (final lang in I18nManager.instance.languages)
+                DropdownMenuItem(
+                  value: lang.locale,
+                  child: Text(lang.name),
+                ),
             ],
             onChanged: (String? value) {
               if (value != null) {
@@ -545,7 +524,7 @@ class _SettingPageState extends ConsumerState<SettingPage> {
             width: 24,
             height: 24,
             decoration: BoxDecoration(
-              color: Color(themeColor),
+              color: Color(themeManager.themeColor),
               shape: BoxShape.circle,
               border: Border.all(
                 color: Theme.of(context).dividerColor.withOpacity(0.2),
@@ -554,6 +533,34 @@ class _SettingPageState extends ConsumerState<SettingPage> {
             ),
           ),
           onTap: _showColorPicker,
+        ),
+        ListTile(
+          title: Text(t.settings.dark_mode),
+          trailing: DropdownButton<String>(
+            value: themeManager.themeMode,
+            isDense: true,
+            onChanged: (value) {
+              if (value != null) {
+                ref
+                    .read(themeManagerProvider.notifier)
+                    .updateThemeMode(value);
+              }
+            },
+            items: [
+              DropdownMenuItem(
+                value: Config.kThemeModeSystem,
+                child: Text(t.settings.dark_mode_system),
+              ),
+              DropdownMenuItem(
+                value: Config.kThemeModeLight,
+                child: Text(t.settings.dark_mode_light),
+              ),
+              DropdownMenuItem(
+                value: Config.kThemeModeDark,
+                child: Text(t.settings.dark_mode_dark),
+              ),
+            ],
+          ),
         ),
         Padding(
           padding: const EdgeInsets.all(16.0),
@@ -683,7 +690,7 @@ class _SettingPageState extends ConsumerState<SettingPage> {
                 width: 64,
                 height: 64,
               ),
-              applicationLegalese: '2025 huanfeng',
+              applicationLegalese: '2025-${DateTime.now().year} huanfeng',
               children: [
                 const SizedBox(height: 16),
                 InkWell(
@@ -1188,6 +1195,119 @@ class _DependencyDownloadDialogState extends State<DependencyDownloadDialog> {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _FileAssociationTile extends ConsumerStatefulWidget {
+  @override
+  ConsumerState<_FileAssociationTile> createState() =>
+      _FileAssociationTileState();
+}
+
+class _FileAssociationTileState extends ConsumerState<_FileAssociationTile> {
+  bool _isRegistered = false;
+  bool _isChecking = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _checkStatus();
+  }
+
+  Future<void> _checkStatus() async {
+    final registered =
+        await FileAssociationManager.areFileAssociationsRegistered();
+    if (!mounted) return;
+    setState(() {
+      _isRegistered = registered;
+      _isChecking = false;
+    });
+  }
+
+  Future<void> _register() async {
+    final success = await FileAssociationManager.registerFileAssociations();
+    if (!mounted) return;
+    setState(() {
+      _isRegistered = success;
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(success
+            ? t.settings.file_association_registered
+            : t.settings.file_association_registration_failed),
+      ),
+    );
+  }
+
+  Future<void> _unregister() async {
+    final success = await FileAssociationManager.unregisterFileAssociations();
+    if (!mounted) return;
+    setState(() {
+      _isRegistered = !success;
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(success
+            ? t.settings.file_association_unregistered
+            : t.settings.file_association_unregistration_failed),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      title: Row(
+        children: [
+          Text(t.settings.file_association),
+          if (_isChecking)
+            const Padding(
+              padding: EdgeInsets.only(left: 8),
+              child: SizedBox(
+                width: 12,
+                height: 12,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
+            ),
+          if (!_isChecking)
+            Padding(
+              padding: const EdgeInsets.only(left: 8),
+              child: Icon(
+                _isRegistered ? Icons.check_circle : Icons.cancel,
+                size: 16,
+                color: _isRegistered ? Colors.green : Colors.grey,
+              ),
+            ),
+        ],
+      ),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (FileAssociationManager.isWindows)
+            TextButton(
+              onPressed: _isRegistered ? _unregister : _register,
+              child: Text(_isRegistered
+                  ? t.settings.file_association_unregister
+                  : t.settings.file_association_register),
+            ),
+          TextButton(
+            onPressed: () async {
+              try {
+                await FileAssociationManager.openDefaultAppsSettings();
+              } catch (e) {
+                if (!mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(t.settings.cannot_open_settings),
+                  ),
+                );
+              }
+            },
+            child: Text(t.settings.open_settings),
+          ),
+        ],
+      ),
     );
   }
 }
