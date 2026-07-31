@@ -5,9 +5,54 @@ on:
     tags:
       - "v*"
   workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to build (for example: 2.1.9 or 2.2.0-beta.1)"
+        required: true
+        type: string
+      publish_release:
+        description: "Publish a GitHub Release and update package repositories"
+        required: true
+        default: false
+        type: boolean
 
 jobs:
+  prepare-version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      release_tag: ${{ steps.version.outputs.release_tag }}
+      should_publish: ${{ steps.version.outputs.should_publish }}
+    steps:
+      - name: Resolve and validate version
+        id: version
+        shell: bash
+        env:
+          MANUAL_VERSION: ${{ inputs.version }}
+          PUBLISH_RELEASE: ${{ inputs.publish_release }}
+        run: |
+          set -euo pipefail
+
+          if [[ "${GITHUB_EVENT_NAME}" == "push" ]]; then
+            VERSION="${GITHUB_REF_NAME#v}"
+            SHOULD_PUBLISH="true"
+          else
+            VERSION="${MANUAL_VERSION#v}"
+            SHOULD_PUBLISH="${PUBLISH_RELEASE:-false}"
+          fi
+
+          if [[ ! "${VERSION}" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?(\+[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$ ]]; then
+            echo "Invalid version: ${VERSION}"
+            echo "Use a semantic version such as 2.1.9 or 2.2.0-beta.1."
+            exit 1
+          fi
+
+          echo "version=${VERSION}" >> "${GITHUB_OUTPUT}"
+          echo "release_tag=v${VERSION}" >> "${GITHUB_OUTPUT}"
+          echo "should_publish=${SHOULD_PUBLISH}" >> "${GITHUB_OUTPUT}"
+
   build-windows:
+    needs: prepare-version
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -16,11 +61,12 @@ jobs:
           channel: 'stable'
           cache: true
 
-      - name: Sync pubspec version from tag
+      - name: Sync pubspec version
         shell: bash
+        env:
+          VERSION: ${{ needs.prepare-version.outputs.version }}
         run: |
           set -euo pipefail
-          export VERSION="${GITHUB_REF_NAME#v}"
           python - << 'PY'
           import os
           import re
@@ -65,6 +111,7 @@ jobs:
             build/windows/x64/installer/Release/*.zip
 
   build-macos:
+    needs: prepare-version
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
@@ -73,11 +120,12 @@ jobs:
           channel: 'stable'
           cache: true
 
-      - name: Sync pubspec version from tag
+      - name: Sync pubspec version
         shell: bash
+        env:
+          VERSION: ${{ needs.prepare-version.outputs.version }}
         run: |
           set -euo pipefail
-          export VERSION="${GITHUB_REF_NAME#v}"
           python - << 'PY'
           import os
           import re
@@ -125,6 +173,7 @@ jobs:
           path: build/macos/*.dmg
 
   build-linux:
+    needs: prepare-version
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -133,11 +182,12 @@ jobs:
           channel: 'stable'
           cache: true
 
-      - name: Sync pubspec version from tag
+      - name: Sync pubspec version
         shell: bash
+        env:
+          VERSION: ${{ needs.prepare-version.outputs.version }}
         run: |
           set -euo pipefail
-          export VERSION="${GITHUB_REF_NAME#v}"
           python - << 'PY'
           import os
           import re
@@ -239,15 +289,18 @@ jobs:
           path: '*.AppImage'
 
   create-release:
-    needs: [build-windows, build-macos, build-linux]
+    needs: [prepare-version, build-windows, build-macos, build-linux]
     runs-on: ubuntu-latest
-    if: startsWith(github.ref, 'refs/tags/')
+    permissions:
+      contents: write
+    if: needs.prepare-version.outputs.should_publish == 'true'
 
     steps:
       - name: Download Artifacts
         uses: actions/download-artifact@v4
 
       - name: Build Changelog
+        if: github.event_name == 'push'
         id: build_changelog
         uses: mikepenz/release-changelog-builder-action@v5
         with:
@@ -274,8 +327,11 @@ jobs:
       - name: Create Release
         uses: softprops/action-gh-release@v1
         with:
-          name: Release ${{ github.ref_name }}
+          tag_name: ${{ needs.prepare-version.outputs.release_tag }}
+          target_commitish: ${{ github.sha }}
+          name: Release ${{ needs.prepare-version.outputs.release_tag }}
           body: ${{ steps.build_changelog.outputs.changelog }}
+          generate_release_notes: ${{ github.event_name == 'workflow_dispatch' }}
           files: |
             windows-release/*.exe
             windows-release/*.zip
@@ -283,18 +339,19 @@ jobs:
             linux-appimage/*.AppImage
 
   publish-scoop:
-    needs: [create-release]
+    needs: [prepare-version, create-release]
     runs-on: ubuntu-latest
-    if: startsWith(github.ref, 'refs/tags/')
+    if: needs.prepare-version.outputs.should_publish == 'true'
 
     steps:
       - name: Prepare Scoop Metadata
         id: scoop
         shell: bash
+        env:
+          VERSION: ${{ needs.prepare-version.outputs.version }}
         run: |
           set -euo pipefail
-          VERSION="${GITHUB_REF_NAME#v}"
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
 
       - name: Dispatch Scoop Bucket Update
         shell: bash
@@ -338,9 +395,9 @@ jobs:
               }')"
 
   publish-homebrew:
-    needs: [create-release]
+    needs: [prepare-version, create-release]
     runs-on: ubuntu-latest
-    if: startsWith(github.ref, 'refs/tags/')
+    if: needs.prepare-version.outputs.should_publish == 'true'
 
     steps:
       - name: Download macOS Artifact
@@ -352,11 +409,12 @@ jobs:
       - name: Prepare Homebrew Metadata
         id: brew
         shell: bash
+        env:
+          VERSION: ${{ needs.prepare-version.outputs.version }}
         run: |
           set -euo pipefail
           DMG_PATH=$(ls macos-dmg/*.dmg | head -n 1)
           DMG_NAME=$(basename "$DMG_PATH")
-          VERSION="${GITHUB_REF_NAME#v}"
           SHA256=$(sha256sum "$DMG_PATH" | awk '{print $1}')
           echo "dmg_name=$DMG_NAME" >> "$GITHUB_OUTPUT"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
@@ -370,7 +428,7 @@ jobs:
           VERSION: ${{ steps.brew.outputs.version }}
           SHA256: ${{ steps.brew.outputs.sha256 }}
           DMG_NAME: ${{ steps.brew.outputs.dmg_name }}
-          RELEASE_TAG: ${{ github.ref_name }}
+          RELEASE_TAG: ${{ needs.prepare-version.outputs.release_tag }}
           REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
@@ -401,9 +459,9 @@ jobs:
               }')"
 
   publish-homebrew-formula:
-    needs: [create-release]
+    needs: [prepare-version, create-release]
     runs-on: ubuntu-latest
-    if: startsWith(github.ref, 'refs/tags/')
+    if: needs.prepare-version.outputs.should_publish == 'true'
 
     steps:
       - name: Download macOS Artifact
@@ -421,6 +479,8 @@ jobs:
       - name: Prepare Homebrew Formula Metadata
         id: formula
         shell: bash
+        env:
+          VERSION: ${{ needs.prepare-version.outputs.version }}
         run: |
           set -euo pipefail
           DMG_PATH=$(ls macos-dmg/*.dmg | head -n 1)
@@ -431,9 +491,7 @@ jobs:
           APPIMAGE_NAME=$(basename "$APPIMAGE_PATH")
           APPIMAGE_SHA256=$(sha256sum "$APPIMAGE_PATH" | awk '{print $1}')
 
-          VERSION="${GITHUB_REF_NAME#v}"
-
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
           echo "dmg_name=$DMG_NAME" >> "$GITHUB_OUTPUT"
           echo "dmg_sha256=$DMG_SHA256" >> "$GITHUB_OUTPUT"
           echo "appimage_name=$APPIMAGE_NAME" >> "$GITHUB_OUTPUT"
@@ -449,7 +507,7 @@ jobs:
           DMG_SHA256: ${{ steps.formula.outputs.dmg_sha256 }}
           APPIMAGE_NAME: ${{ steps.formula.outputs.appimage_name }}
           APPIMAGE_SHA256: ${{ steps.formula.outputs.appimage_sha256 }}
-          RELEASE_TAG: ${{ github.ref_name }}
+          RELEASE_TAG: ${{ needs.prepare-version.outputs.release_tag }}
           REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
