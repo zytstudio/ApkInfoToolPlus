@@ -164,6 +164,7 @@
     "apk": "설치",
     "title": "설치",
     "select_device": "기기를 선택하세요",
+    "please_select_device": "기기를 하나 이상 선택하세요",
     "refresh_devices": "기기 목록 새로 고침",
     "installing": "설치 중...",
     "success": "설치 성공",

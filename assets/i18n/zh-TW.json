@@ -164,6 +164,7 @@
     "apk": "安裝",
     "title": "安裝",
     "select_device": "請選擇裝置",
+    "please_select_device": "請至少選擇一台裝置",
     "refresh_devices": "重新整理裝置列表",
     "installing": "正在安裝...",
     "success": "安裝成功",

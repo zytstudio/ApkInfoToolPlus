@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:apk_info_tool/utils/tool_paths.dart';
+import 'package:apk_info_tool/utils/translations.dart';
 import 'package:flutter/material.dart';
 import 'package:path/path.dart' as p;
 
@@ -29,44 +30,6 @@ String _localeLangCode(String locale) {
   return locale.split(RegExp(r'[-_]')).first.toLowerCase();
 }
 
-class _Translations {
-  final Map<String, dynamic> _data;
-
-  const _Translations(this._data);
-  factory _Translations.empty() => _Translations(const {});
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) {
-    if (invocation.isGetter) {
-      final name = _symbolName(invocation.memberName);
-      final value = _data[name];
-      if (value is Map<String, dynamic>) {
-        return _Translations(value);
-      }
-      return value ?? '';
-    }
-    if (invocation.isMethod) {
-      final name = _symbolName(invocation.memberName);
-      final value = _data[name];
-      if (value is String) {
-        var result = value;
-        for (final entry in invocation.namedArguments.entries) {
-          final key = _symbolName(entry.key);
-          result = result.replaceAll('{$key}', '${entry.value}');
-        }
-        return result;
-      }
-      return '';
-    }
-    return super.noSuchMethod(invocation);
-  }
-
-  static String _symbolName(Symbol symbol) {
-    final str = symbol.toString();
-    return str.replaceAll(RegExp(r'^Symbol\("|"\)$'), '');
-  }
-}
-
 class I18nManager extends ChangeNotifier {
   static final I18nManager _instance = I18nManager._();
   static I18nManager get instance => _instance;
@@ -74,9 +37,9 @@ class I18nManager extends ChangeNotifier {
 
   List<LanguageInfo> _languages = [];
   int _currentIndex = 0;
-  _Translations _current = _Translations.empty();
+  Translations _current = Translations.empty();
 
-  _Translations get current => _current;
+  Translations get current => _current;
   List<LanguageInfo> get languages => _languages;
   LanguageInfo get currentLanguage => _languages[_currentIndex];
   int get currentIndex => _currentIndex;
@@ -86,7 +49,7 @@ class I18nManager extends ChangeNotifier {
     await _reload();
     if (_languages.isEmpty) return;
     _currentIndex = initialIndex ?? _matchSystemLocale();
-    _current = _Translations(_languages[_currentIndex].data);
+    _current = Translations(_languages[_currentIndex].data);
   }
 
   Future<void> importLanguage(String sourcePath) async {
@@ -94,8 +57,12 @@ class I18nManager extends ChangeNotifier {
     final map = jsonDecode(content) as Map<String, dynamic>;
     final locale = map['_locale'] as String?;
     final name = map['_name'] as String?;
-    if (locale == null || name == null || locale.trim().isEmpty || name.trim().isEmpty) {
-      throw Exception('Invalid language file: missing or empty _locale or _name');
+    if (locale == null ||
+        name == null ||
+        locale.trim().isEmpty ||
+        name.trim().isEmpty) {
+      throw Exception(
+          'Invalid language file: missing or empty _locale or _name');
     }
 
     final dir = Directory(customDir);
@@ -103,11 +70,12 @@ class I18nManager extends ChangeNotifier {
       await dir.create(recursive: true);
     }
 
-    final destPath = p.join(dir.path, '${locale}.json');
+    final destPath = p.join(dir.path, '$locale.json');
     await File(sourcePath).copy(destPath);
 
     await _reload();
-    final idx = _languages.indexWhere((l) => l.locale == _normalizeLocale(locale));
+    final idx =
+        _languages.indexWhere((l) => l.locale == _normalizeLocale(locale));
     if (idx >= 0) {
       setLanguage(idx);
     }
@@ -116,21 +84,22 @@ class I18nManager extends ChangeNotifier {
   Future<void> removeLanguage(int index) async {
     if (!_languages[index].isCustom) return;
     final locale = _languages[index].locale;
-    final filePath = p.join(customDir, '${locale}.json');
+    final filePath = p.join(customDir, '$locale.json');
     await File(filePath).delete();
     await _reload();
   }
 
   Future<void> _reload() async {
-    final oldLocale = _languages.isNotEmpty ? _languages[_currentIndex].locale : null;
+    final oldLocale =
+        _languages.isNotEmpty ? _languages[_currentIndex].locale : null;
     _languages = await _loadLanguages(extraDirs: [customDir]);
     _languages.sort((a, b) => a.locale.compareTo(b.locale));
     if (_languages.isEmpty) {
-      _current = _Translations.empty();
+      _current = Translations.empty();
       _currentIndex = 0;
     } else {
       _currentIndex = oldLocale != null ? _bestMatch(oldLocale) : 0;
-      _current = _Translations(_languages[_currentIndex].data);
+      _current = Translations(_languages[_currentIndex].data);
     }
     notifyListeners();
   }
@@ -148,8 +117,8 @@ class I18nManager extends ChangeNotifier {
     final exact = _languages.indexWhere((l) => l.locale == locale);
     if (exact >= 0) return exact;
     final langCode = _localeLangCode(locale);
-    final partial = _languages.indexWhere(
-        (l) => _localeLangCode(l.locale) == langCode);
+    final partial =
+        _languages.indexWhere((l) => _localeLangCode(l.locale) == langCode);
     if (partial >= 0) return partial;
     final en = _languages.indexWhere((l) => _localeLangCode(l.locale) == 'en');
     return en >= 0 ? en : 0;
@@ -162,7 +131,7 @@ class I18nManager extends ChangeNotifier {
   void setLanguage(int index) {
     if (index < 0 || index >= _languages.length) return;
     _currentIndex = index;
-    _current = _Translations(_languages[index].data);
+    _current = Translations(_languages[index].data);
     notifyListeners();
   }
 
@@ -193,14 +162,11 @@ List<String> _findI18nDirectories() {
   return dirs;
 }
 
-dynamic get t => I18nManager.instance.current;
+Translations get t => I18nManager.instance.current;
 
-List<Locale> supportedLocales() =>
-    I18nManager.instance.languages.map((l) {
+List<Locale> supportedLocales() => I18nManager.instance.languages.map((l) {
       final parts = l.locale.split(RegExp(r'[-_]'));
-      return parts.length >= 2
-          ? Locale(parts[0], parts[1])
-          : Locale(parts[0]);
+      return parts.length >= 2 ? Locale(parts[0], parts[1]) : Locale(parts[0]);
     }).toList();
 
 Future<List<LanguageInfo>> _loadLanguages({List<String>? extraDirs}) async {
@@ -221,14 +187,15 @@ Future<List<LanguageInfo>> _loadLanguages({List<String>? extraDirs}) async {
   return localeMap.values.toList();
 }
 
-Future<void> _scanDir(
-    String dirPath, Map<String, LanguageInfo> map,
+Future<void> _scanDir(String dirPath, Map<String, LanguageInfo> map,
     {required bool isCustom}) async {
   final dir = Directory(dirPath);
   if (!dir.existsSync()) return;
 
-  final files = dir.listSync().whereType<File>().where(
-      (f) => f.path.toLowerCase().endsWith('.json'));
+  final files = dir
+      .listSync()
+      .whereType<File>()
+      .where((f) => f.path.toLowerCase().endsWith('.json'));
 
   for (final file in files) {
     try {

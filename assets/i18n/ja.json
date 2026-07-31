@@ -164,6 +164,7 @@
     "apk": "インストール",
     "title": "インストール",
     "select_device": "デバイスを選択してください",
+    "please_select_device": "少なくとも1台のデバイスを選択してください",
     "refresh_devices": "デバイスリストを更新",
     "installing": "インストール中...",
     "success": "インストール成功",
