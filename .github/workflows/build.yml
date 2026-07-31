@@ -1,9 +1,6 @@
 name: Build and Release
 
 on:
-  push:
-    tags:
-      - "v*"
   workflow_dispatch:
     inputs:
       version:
@@ -33,13 +30,8 @@ jobs:
         run: |
           set -euo pipefail
 
-          if [[ "${GITHUB_EVENT_NAME}" == "push" ]]; then
-            VERSION="${GITHUB_REF_NAME#v}"
-            SHOULD_PUBLISH="true"
-          else
-            VERSION="${MANUAL_VERSION#v}"
-            SHOULD_PUBLISH="${PUBLISH_RELEASE:-false}"
-          fi
+          VERSION="${MANUAL_VERSION#v}"
+          SHOULD_PUBLISH="${PUBLISH_RELEASE:-false}"
 
           if [[ ! "${VERSION}" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?(\+[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$ ]]; then
             echo "Invalid version: ${VERSION}"
@@ -79,13 +71,6 @@ jobs:
               f.write(content)
           PY
 
-      - name: Get version from pubspec
-        id: version
-        shell: bash
-        run: |
-          VERSION=$(grep 'version:' pubspec.yaml | cut -d' ' -f2)
-          echo "version=$VERSION" >> $GITHUB_OUTPUT
-
       - name: Install Dependencies
         run: |
           flutter pub get
@@ -100,7 +85,7 @@ jobs:
       - name: Create ZIP Package
         run: |
           cd build/windows/x64/runner/Release
-          7z a ../../installer/Release/ApkInfoTool-Windows-x86_64-${{ steps.version.outputs.version }}.zip *
+          7z a ../../installer/Release/ApkInfoTool-Windows-x86_64-${{ needs.prepare-version.outputs.version }}.zip *
 
       - name: Upload Artifact
         uses: actions/upload-artifact@v4
@@ -138,12 +123,6 @@ jobs:
               f.write(content)
           PY
 
-      - name: Get version from pubspec
-        id: version
-        run: |
-          VERSION=$(grep 'version:' pubspec.yaml | cut -d' ' -f2)
-          echo "version=$VERSION" >> $GITHUB_OUTPUT
-
       - name: Install create-dmg
         run: brew install create-dmg
 
@@ -156,14 +135,14 @@ jobs:
       - name: Create DMG
         run: |
           create-dmg \
-            --volname "APK Info Tool ${{ steps.version.outputs.version }}" \
+            --volname "APK Info Tool ${{ needs.prepare-version.outputs.version }}" \
             --window-pos 200 120 \
             --window-size 800 400 \
             --icon-size 100 \
             --icon "apk_info_tool.app" 200 190 \
             --hide-extension "apk_info_tool.app" \
             --app-drop-link 600 185 \
-            "build/macos/APKInfoTool-${{ steps.version.outputs.version }}.dmg" \
+            "build/macos/APKInfoTool-${{ needs.prepare-version.outputs.version }}.dmg" \
             "build/macos/Build/Products/Release/apk_info_tool.app"
 
       - name: Upload Artifact
@@ -199,12 +178,6 @@ jobs:
           with open("pubspec.yaml", "w", encoding="utf-8") as f:
               f.write(content)
           PY
-
-      - name: Get version from pubspec
-        id: version
-        run: |
-          VERSION=$(grep 'version:' pubspec.yaml | cut -d' ' -f2)
-          echo "version=$VERSION" >> $GITHUB_OUTPUT
 
       - name: Install Dependencies
         run: |
@@ -280,7 +253,7 @@ jobs:
             -v0
 
           # 重命名 AppImage
-          mv *.AppImage APKInfoTool-${{ steps.version.outputs.version }}-x86_64.AppImage
+          mv *.AppImage APKInfoTool-${{ needs.prepare-version.outputs.version }}-x86_64.AppImage
 
       - name: Upload Artifact
         uses: actions/upload-artifact@v4
@@ -299,39 +272,13 @@ jobs:
       - name: Download Artifacts
         uses: actions/download-artifact@v4
 
-      - name: Build Changelog
-        if: github.event_name == 'push'
-        id: build_changelog
-        uses: mikepenz/release-changelog-builder-action@v5
-        with:
-          mode: "COMMIT"
-          configurationJson: |
-            {
-              "template": "#{{CHANGELOG}}",
-              "categories": [
-                { "title": "## Feature", "labels": ["feat", "feature"] },
-                { "title": "## Fix", "labels": ["fix", "bug"] },
-                { "title": "## Other", "labels": [] }
-              ],
-              "label_extractor": [
-                {
-                  "pattern": "^(build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test)(\\([\\w\\-\\.]+\\))?(!)?:\\s.+$",
-                  "on_property": "title",
-                  "target": "$1"
-                }
-              ]
-            }
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
       - name: Create Release
         uses: softprops/action-gh-release@v1
         with:
           tag_name: ${{ needs.prepare-version.outputs.release_tag }}
           target_commitish: ${{ github.sha }}
           name: Release ${{ needs.prepare-version.outputs.release_tag }}
-          body: ${{ steps.build_changelog.outputs.changelog }}
-          generate_release_notes: ${{ github.event_name == 'workflow_dispatch' }}
+          generate_release_notes: true
           files: |
             windows-release/*.exe
             windows-release/*.zip
