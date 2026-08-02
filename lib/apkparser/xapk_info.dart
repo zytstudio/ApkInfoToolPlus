@@ -3,8 +3,8 @@ import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui';
 
-import 'package:apk_info_tool/utils/logger.dart';
-import 'package:apk_info_tool/utils/zip_helper.dart';
+import 'package:apk_info_tool_plus/utils/logger.dart';
+import 'package:apk_info_tool_plus/utils/zip_helper.dart';
 import 'package:path/path.dart' as path;
 
 class XapkManifest {

@@ -1,8 +1,12 @@
 <p align="center">
-  <img src="assets/image/icon_512.png" width="120" alt="APK Info Tool">
+  <img src="assets/image/icon_512.png" width="120" alt="ApkInfoToolPlus">
 </p>
 
-<h1 align="center">APK Info Tool</h1>
+<h1 align="center">ApkInfoToolPlus</h1>
+
+<p align="center">
+  <strong><a href="https://github.com/huanfeng/ApkInfoTool">huanfeng/ApkInfoTool</a> 分支，加了一点功能，由不同维护者独立维护</strong><br>
+</p>
 
 <p align="center">
   <strong>轻量、强大的跨平台 Android 应用包解析和安装工具</strong><br>
@@ -10,11 +14,11 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/huanfeng/ApkInfoTool/releases/latest"><img src="https://img.shields.io/github/v/release/huanfeng/ApkInfoTool?style=flat-square&color=28a745" alt="Release"></a>
-  <a href="https://github.com/huanfeng/ApkInfoTool/actions/workflows/build.yml"><img src="https://img.shields.io/github/actions/workflow/status/huanfeng/ApkInfoTool/build.yml?style=flat-square" alt="Build"></a>
-  <a href="https://github.com/huanfeng/ApkInfoTool/blob/main/LICENSE"><img src="https://img.shields.io/github/license/huanfeng/ApkInfoTool?style=flat-square" alt="License"></a>
+  <a href="https://github.com/venti1112/ApkInfoToolPlus/releases/latest"><img src="https://img.shields.io/github/v/release/venti1112/ApkInfoToolPlus?style=flat-square&color=28a745" alt="Release"></a>
+  <a href="https://github.com/venti1112/ApkInfoToolPlus/actions/workflows/build.yml"><img src="https://img.shields.io/github/actions/workflow/status/venti1112/ApkInfoToolPlus/build.yml?style=flat-square" alt="Build"></a>
+  <a href="https://github.com/venti1112/ApkInfoToolPlus/blob/main/LICENSE"><img src="https://img.shields.io/github/license/venti1112/ApkInfoToolPlus?style=flat-square" alt="License"></a>
   <img src="https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux-blue?style=flat-square" alt="Platform">
-  <a href="https://github.com/huanfeng/ApkInfoTool/stargazers"><img src="https://img.shields.io/github/stars/huanfeng/ApkInfoTool?style=flat-square" alt="Stars"></a>
+  <a href="https://github.com/venti1112/ApkInfoToolPlus/stargazers"><img src="https://img.shields.io/github/stars/venti1112/ApkInfoToolPlus?style=flat-square" alt="Stars"></a>
 </p>
 
 <p align="center">
@@ -56,22 +60,11 @@
 
 ### 包管理器安装
 
-**Windows — Scoop（推荐）**
-
-```bash
-scoop bucket add huanfeng https://github.com/huanfeng/scoop-bucket
-scoop install apk_info_tool
-```
-
-**macOS — Homebrew**
-
-```bash
-brew install --cask huanfeng/homebrew-tap/apk-info-tool
-```
+> ApkInfoToolPlus 目前尚未发布独立的 Scoop 或 Homebrew 软件源。上游项目的软件源不会安装本项目。
 
 ### 手动下载
 
-从 [Releases](https://github.com/huanfeng/ApkInfoTool/releases/latest) 页面下载对应平台的安装包：
+从 [Releases](https://github.com/venti1112/ApkInfoToolPlus/releases/latest) 页面下载对应平台的安装包：
 
 | 平台 | 格式 | 说明 |
 |------|------|------|
@@ -82,7 +75,7 @@ brew install --cask huanfeng/homebrew-tap/apk-info-tool
 
 ## 内置 APK 解析引擎
 
-v2.0 起默认启用**内置解析引擎**，纯 Dart 实现，无需安装任何外部工具即可解析 APK：
+**内置解析引擎**，纯 Dart 实现，无需安装任何外部工具即可解析 APK：
 
 - 二进制 XML 解压与 AndroidManifest.xml 结构化解析
 - resources.arsc 资源表完整解析（字符串池、资源值、类型配置等）
@@ -96,7 +89,7 @@ v2.0 起默认启用**内置解析引擎**，纯 Dart 实现，无需安装任�
 
 ## 对比
 
-| 能力 | APK Info Tool | 命令行 aapt | 其他 GUI 工具 |
+| 能力 | ApkInfoToolPlus | 命令行 aapt | 其他 GUI 工具 |
 |------|:---:|:---:|:---:|
 | XAPK / APKM / APKS 支持 | ✅ | ❌ | ⚠️ 部分 |
 | 自适应图标完整渲染 | ✅ | ❌ | ❌ |
@@ -142,12 +135,10 @@ flutter build linux     # Linux
 ## 使用须知
 
 **macOS 平台**
+- 未经完整测试，如遇问题欢迎 [提交 Issue](https://github.com/venti1112/ApkInfoToolPlus/issues)
 - 因沙箱限制，重命名功能受限，且只能使用内置的 adb/aapt2
 - apksigner 依赖 Java Runtime，macOS 版本暂不集成该功能
 - 未签署开发者证书，首次运行需手动信任：`系统设置 → 隐私与安全性 → 仍要打开`
-
-**Linux 平台**
-- 未经完整测试，如遇问题欢迎 [提交 Issue](https://github.com/huanfeng/ApkInfoTool/issues)
 
 **图标显示**
 - XML 格式的自适应图标渲染效果可能与实际设备上有轻微差异
@@ -166,10 +157,13 @@ flutter build linux     # Linux
 4. 推送到分支 (`git push origin feature/AmazingFeature`)
 5. 提交 Pull Request
 
-## 致谢
+## 上游与致谢
 
+- 本项目派生自 [huanfeng/ApkInfoTool](https://github.com/huanfeng/ApkInfoTool)，感谢原作者及贡献者的开源工作
 - 应用图标使用 [AppIcon Forge](https://github.com/zhangyu1818/appicon-forge) 制作
 
 ## 开源协议
 
 本项目基于 [MIT License](LICENSE) 开源。
+
+**版权声明**：Copyright © 2024 huanfeng 与 Copyright © 2026 venti1112，保留所有权利。

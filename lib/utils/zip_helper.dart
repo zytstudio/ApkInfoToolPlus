@@ -2,7 +2,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
-import 'package:apk_info_tool/utils/logger.dart';
+import 'package:apk_info_tool_plus/utils/logger.dart';
 import 'package:path/path.dart' as path;
 
 class ZipHelper {

@@ -1,7 +1,7 @@
 {
   "_name": "한국어",
   "_locale": "ko",
-  "title": "APK Info Tool",
+  "title": "ApkInfoToolPlus",
   "base": {
     "select": "선택",
     "confirm": "확인",

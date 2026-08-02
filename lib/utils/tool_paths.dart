@@ -1,73 +1,16 @@
 import 'dart:io';
 
-import 'package:flutter/foundation.dart';
-import 'package:logging/logging.dart';
 import 'package:path/path.dart' as path;
 import 'package:path_provider/path_provider.dart';
-
-final _log = Logger('ToolPaths');
 
 class ToolPaths {
   static String get appDir => File(Platform.resolvedExecutable).parent.path;
   static String? _appSupportDir;
 
-  static const _appDirName = 'to.feng.app.apkinfotool';
-
   static Future<void> init() async {
     if (_appSupportDir != null) return;
-    await _migrateDataDir();
     final dir = await getApplicationSupportDirectory();
     _appSupportDir = dir.path;
-  }
-
-  /// Windows 数据目录迁移：将旧目录结构迁移到新的扁平结构
-  /// 旧结构: AppData/Roaming/{companyName}/apk_info_tool/
-  /// 新结构: AppData/Roaming/to.feng.app.apkinfotool/
-  static Future<void> _migrateDataDir() async {
-    if (!Platform.isWindows) return;
-
-    final roamingDir = Platform.environment['APPDATA'];
-    if (roamingDir == null) return;
-
-    final newDir = Directory(path.join(roamingDir, _appDirName));
-
-    // 旧包名结构: com.fengware.app.apkinfotool/apk_info_tool -> to.feng.app.apkinfotool
-    final oldDir = Directory(
-        path.join(roamingDir, 'com.fengware.app.apkinfotool', 'apk_info_tool'));
-    if (!oldDir.existsSync()) return;
-
-    try {
-      if (!newDir.existsSync()) {
-        // 新目录不存在，直接重命名
-        await newDir.parent.create(recursive: true);
-        await oldDir.rename(newDir.path);
-      } else {
-        // 新目录已存在，将旧目录内容逐个移入
-        for (final entity in oldDir.listSync()) {
-          final targetPath = path.join(newDir.path, path.basename(entity.path));
-          if (!File(targetPath).existsSync() &&
-              !Directory(targetPath).existsSync()) {
-            await entity.rename(targetPath);
-          }
-        }
-        // 删除已空的旧子目录
-        if (oldDir.listSync().isEmpty) {
-          await oldDir.delete();
-        }
-      }
-      _log.info('已迁移数据目录: ${oldDir.path} -> ${newDir.path}');
-
-      // 清理空的旧父目录
-      final oldParent = oldDir.parent;
-      if (oldParent.existsSync() && oldParent.listSync().isEmpty) {
-        await oldParent.delete();
-        _log.info('已删除空的旧目录: ${oldParent.path}');
-      }
-    } catch (e) {
-      if (kDebugMode) {
-        print('数据目录迁移失败: $e');
-      }
-    }
   }
 
   static String get appSupportDir => _appSupportDir ?? appDir;
@@ -211,7 +154,8 @@ class ToolPaths {
   static int _compareVersion(String a, String b) {
     final aParts = _parseVersion(a);
     final bParts = _parseVersion(b);
-    final maxLength = aParts.length > bParts.length ? aParts.length : bParts.length;
+    final maxLength =
+        aParts.length > bParts.length ? aParts.length : bParts.length;
     for (var i = 0; i < maxLength; i++) {
       final aValue = i < aParts.length ? aParts[i] : 0;
       final bValue = i < bParts.length ? bParts[i] : 0;
@@ -223,10 +167,6 @@ class ToolPaths {
   }
 
   static List<int> _parseVersion(String value) {
-    return value
-        .split('.')
-        .map((part) => int.tryParse(part) ?? 0)
-        .toList();
+    return value.split('.').map((part) => int.tryParse(part) ?? 0).toList();
   }
-
 }

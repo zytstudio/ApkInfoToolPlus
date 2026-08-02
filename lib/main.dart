@@ -1,10 +1,10 @@
-import 'package:apk_info_tool/config.dart';
-import 'package:apk_info_tool/pages/home_page.dart';
-import 'package:apk_info_tool/pages/setting_page.dart';
-import 'package:apk_info_tool/theme/theme_manager.dart';
-import 'package:apk_info_tool/utils/i18n_manager.dart';
-import 'package:apk_info_tool/utils/logger.dart';
-import 'package:apk_info_tool/utils/tool_paths.dart';
+import 'package:apk_info_tool_plus/config.dart';
+import 'package:apk_info_tool_plus/pages/home_page.dart';
+import 'package:apk_info_tool_plus/pages/setting_page.dart';
+import 'package:apk_info_tool_plus/theme/theme_manager.dart';
+import 'package:apk_info_tool_plus/utils/i18n_manager.dart';
+import 'package:apk_info_tool_plus/utils/logger.dart';
+import 'package:apk_info_tool_plus/utils/tool_paths.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -49,7 +49,7 @@ void main(List<String> arguments) async {
   if (isDesktop) {
     windowManager.waitUntilReadyToShow().then((_) async {
       await windowManager.setMinimumSize(const Size(400, 400));
-      await windowManager.setSize(const Size(500, 600));
+      await windowManager.setSize(const Size(900, 600));
       await windowManager.setTitle('${t.title} v${packageInfo.version}');
       await windowManager.show();
     });

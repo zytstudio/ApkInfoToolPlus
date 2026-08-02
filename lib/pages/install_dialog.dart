@@ -1,10 +1,10 @@
 import 'dart:io';
 
-import 'package:apk_info_tool/utils/i18n_manager.dart';
-import 'package:apk_info_tool/models/split_type.dart';
-import 'package:apk_info_tool/utils/command_tools.dart';
-import 'package:apk_info_tool/utils/logger.dart';
-import 'package:apk_info_tool/utils/xapk_installer.dart';
+import 'package:apk_info_tool_plus/utils/i18n_manager.dart';
+import 'package:apk_info_tool_plus/models/split_type.dart';
+import 'package:apk_info_tool_plus/utils/command_tools.dart';
+import 'package:apk_info_tool_plus/utils/logger.dart';
+import 'package:apk_info_tool_plus/utils/xapk_installer.dart';
 import 'package:flutter/material.dart';
 import 'package:path/path.dart' as path;
 

@@ -1,7 +1,7 @@
 {
   "_name": "日本語",
   "_locale": "ja",
-  "title": "APK Info Tool",
+  "title": "ApkInfoToolPlus",
   "base": {
     "select": "選択",
     "confirm": "確認",

@@ -1,19 +1,19 @@
 import 'dart:io';
 
-import 'package:apk_info_tool/config.dart';
-import 'package:apk_info_tool/utils/i18n_manager.dart';
-import 'package:apk_info_tool/main.dart';
-import 'package:apk_info_tool/providers/setting_provider.dart';
-import 'package:apk_info_tool/providers/ui_config_provider.dart';
-import 'package:apk_info_tool/theme/theme_manager.dart';
-import 'package:apk_info_tool/utils/file_association.dart';
-import 'package:apk_info_tool/utils/logger.dart';
-import 'package:apk_info_tool/utils/platform.dart';
-import 'package:apk_info_tool/utils/command_tools.dart';
-import 'package:apk_info_tool/utils/tool_downloader.dart';
-import 'package:apk_info_tool/utils/tool_paths.dart';
-import 'package:apk_info_tool/widgets/title_value_layout.dart';
-import 'package:apk_info_tool/widgets/title_width_setting.dart';
+import 'package:apk_info_tool_plus/config.dart';
+import 'package:apk_info_tool_plus/utils/i18n_manager.dart';
+import 'package:apk_info_tool_plus/main.dart';
+import 'package:apk_info_tool_plus/providers/setting_provider.dart';
+import 'package:apk_info_tool_plus/providers/ui_config_provider.dart';
+import 'package:apk_info_tool_plus/theme/theme_manager.dart';
+import 'package:apk_info_tool_plus/utils/file_association.dart';
+import 'package:apk_info_tool_plus/utils/logger.dart';
+import 'package:apk_info_tool_plus/utils/platform.dart';
+import 'package:apk_info_tool_plus/utils/command_tools.dart';
+import 'package:apk_info_tool_plus/utils/tool_downloader.dart';
+import 'package:apk_info_tool_plus/utils/tool_paths.dart';
+import 'package:apk_info_tool_plus/widgets/title_value_layout.dart';
+import 'package:apk_info_tool_plus/widgets/title_width_setting.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_colorpicker/flutter_colorpicker.dart';
@@ -21,7 +21,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:path/path.dart' as path;
 
-const githubUrl = 'https://github.com/huanfeng/ApkInfoTool';
+const githubUrl = 'https://github.com/venti1112/ApkInfoToolPlus';
 
 class SettingPage extends ConsumerStatefulWidget {
   const SettingPage({super.key});
@@ -50,34 +50,35 @@ class _SettingPageState extends ConsumerState<SettingPage> {
   void _onLocaleChanged() => setState(() {});
 
   void openFilePicker(ValueChanged<String> cb) async {
-    var result = await FilePicker.platform.pickFiles(
+    final file = await FilePicker.pickFile(
       type: FileType.custom,
       dialogTitle: t.settings.select_exe_path,
       allowedExtensions: getExecutableExtensions(),
       lockParentWindow: true,
     );
-    log.info('openFilePicker: result=$result');
-    var file = result?.files.single;
-    if (file != null && file.path != null) {
-      cb(file.path!);
+    log.info('openFilePicker: file=$file');
+    final filePath = file?.path;
+    if (filePath != null) {
+      cb(filePath);
     }
   }
 
   void _importLanguage() async {
-    final result = await FilePicker.platform.pickFiles(
+    final file = await FilePicker.pickFile(
       type: FileType.custom,
       allowedExtensions: ['json'],
       dialogTitle: t.settings.import_language,
       lockParentWindow: true,
     );
-    final file = result?.files.single;
-    if (file == null || file.path == null) return;
+    final filePath = file?.path;
+    if (filePath == null) return;
     try {
-      await I18nManager.instance.importLanguage(file.path!);
+      await I18nManager.instance.importLanguage(filePath);
       if (mounted) setState(() {});
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('$e')));
       }
     }
   }
@@ -121,9 +122,7 @@ class _SettingPageState extends ConsumerState<SettingPage> {
                   ToolPaths.getBundledToolPath(
                       Platform.isWindows ? 'apksigner.bat' : 'apksigner'),
           customPath: Config.apksignerPath.value,
-          onSource: ref
-              .read(settingStateProvider.notifier)
-              .setApksignerSource,
+          onSource: ref.read(settingStateProvider.notifier).setApksignerSource,
         );
         break;
     }
@@ -199,16 +198,19 @@ class _SettingPageState extends ConsumerState<SettingPage> {
     String? resolved;
     switch (source) {
       case Config.kToolSourceBuiltin:
-        resolved =
-            builtinPath ?? systemPath ?? (customPath.isNotEmpty ? customPath : null);
+        resolved = builtinPath ??
+            systemPath ??
+            (customPath.isNotEmpty ? customPath : null);
         break;
       case Config.kToolSourceCustom:
-        resolved = customPath.isNotEmpty ? customPath : systemPath ?? builtinPath;
+        resolved =
+            customPath.isNotEmpty ? customPath : systemPath ?? builtinPath;
         break;
       case Config.kToolSourceSystem:
       default:
-        resolved =
-            systemPath ?? builtinPath ?? (customPath.isNotEmpty ? customPath : null);
+        resolved = systemPath ??
+            builtinPath ??
+            (customPath.isNotEmpty ? customPath : null);
         break;
     }
     if (resolved == null || resolved.isEmpty) {
@@ -374,12 +376,12 @@ class _SettingPageState extends ConsumerState<SettingPage> {
 
     final aapt2Builtin =
         ToolPaths.getDownloadedAapt2Path(baseDir: resolvedDownloadDir) ??
-        ToolPaths.getBundledToolPath(
-            Platform.isWindows ? 'aapt2.exe' : 'aapt2');
+            ToolPaths.getBundledToolPath(
+                Platform.isWindows ? 'aapt2.exe' : 'aapt2');
     final apksignerBuiltin =
         ToolPaths.getDownloadedApksignerPath(baseDir: resolvedDownloadDir) ??
-        ToolPaths.getBundledToolPath(
-            Platform.isWindows ? 'apksigner.bat' : 'apksigner');
+            ToolPaths.getBundledToolPath(
+                Platform.isWindows ? 'apksigner.bat' : 'apksigner');
     final adbBuiltin = ToolPaths.getDownloadedAdbPath(
             baseDir: resolvedDownloadDir) ??
         ToolPaths.getBundledToolPath(Platform.isWindows ? 'adb.exe' : 'adb');
@@ -473,10 +475,10 @@ class _SettingPageState extends ConsumerState<SettingPage> {
   Widget _buildFeaturesSection() {
     final enableSignature = ref
         .watch(settingStateProvider.select((value) => value.enableSignature));
-    final enableHash = ref
-        .watch(settingStateProvider.select((value) => value.enableHash));
-    final parserEngine = ref
-        .watch(settingStateProvider.select((value) => value.parserEngine));
+    final enableHash =
+        ref.watch(settingStateProvider.select((value) => value.enableHash));
+    final parserEngine =
+        ref.watch(settingStateProvider.select((value) => value.parserEngine));
     return _buildSettingCard(
       title: t.settings.features,
       icon: Icons.featured_play_list,
@@ -517,8 +519,7 @@ class _SettingPageState extends ConsumerState<SettingPage> {
             ref.read(settingStateProvider.notifier).setEnableHash(value);
           },
         ),
-        if (FileAssociationManager.isSupported)
-          _FileAssociationTile(),
+        if (FileAssociationManager.isSupported) _FileAssociationTile(),
       ],
     );
   }
@@ -547,8 +548,8 @@ class _SettingPageState extends ConsumerState<SettingPage> {
               underline: const SizedBox(),
               dropdownColor: Theme.of(context).colorScheme.surfaceContainer,
               borderRadius: BorderRadius.circular(8),
-              value: ref
-                  .watch(settingStateProvider.select((value) => value.language)),
+              value: ref.watch(
+                  settingStateProvider.select((value) => value.language)),
               items: [
                 DropdownMenuItem(
                   value: Config.kLanguageAuto,
@@ -557,7 +558,9 @@ class _SettingPageState extends ConsumerState<SettingPage> {
                 for (final lang in I18nManager.instance.languages)
                   DropdownMenuItem(
                     value: lang.locale,
-                    child: Text(lang.isCustom ? '${lang.name}${t.settings.custom_suffix}' : lang.name),
+                    child: Text(lang.isCustom
+                        ? '${lang.name}${t.settings.custom_suffix}'
+                        : lang.name),
                   ),
                 DropdownMenuItem(
                   value: '__import__',
@@ -587,13 +590,15 @@ class _SettingPageState extends ConsumerState<SettingPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                for (final lang in I18nManager.instance.languages.where((l) => l.isCustom))
+                for (final lang
+                    in I18nManager.instance.languages.where((l) => l.isCustom))
                   Padding(
                     padding: const EdgeInsets.only(top: 4),
                     child: Row(
                       children: [
                         Expanded(
-                          child: Text('${lang.name}${t.settings.custom_suffix}'),
+                          child:
+                              Text('${lang.name}${t.settings.custom_suffix}'),
                         ),
                         InkWell(
                           borderRadius: BorderRadius.circular(12),
@@ -605,7 +610,9 @@ class _SettingPageState extends ConsumerState<SettingPage> {
                           },
                           child: Padding(
                             padding: const EdgeInsets.all(4),
-                            child: Icon(Icons.close, size: 16, color: Theme.of(context).colorScheme.error),
+                            child: Icon(Icons.close,
+                                size: 16,
+                                color: Theme.of(context).colorScheme.error),
                           ),
                         ),
                       ],
@@ -637,9 +644,7 @@ class _SettingPageState extends ConsumerState<SettingPage> {
             isDense: true,
             onChanged: (value) {
               if (value != null) {
-                ref
-                    .read(themeManagerProvider.notifier)
-                    .updateThemeMode(value);
+                ref.read(themeManagerProvider.notifier).updateThemeMode(value);
               }
             },
             items: [
@@ -786,7 +791,8 @@ class _SettingPageState extends ConsumerState<SettingPage> {
                 width: 64,
                 height: 64,
               ),
-              applicationLegalese: '2025-${DateTime.now().year} huanfeng',
+              applicationLegalese:
+                  '2025-${DateTime.now().year} huanfeng & venti1112',
               children: [
                 const SizedBox(height: 16),
                 InkWell(
@@ -899,8 +905,9 @@ class _DependencyDownloadDialogState extends State<DependencyDownloadDialog> {
   }
 
   Future<void> _selectDirectory() async {
-    final result = await FilePicker.platform.getDirectoryPath(
+    final result = await FilePicker.getDirectoryPath(
       dialogTitle: t.settings.select_download_directory,
+      lockParentWindow: true,
     );
     if (result != null && result.isNotEmpty) {
       setState(() {
@@ -954,10 +961,8 @@ class _DependencyDownloadDialogState extends State<DependencyDownloadDialog> {
   List<String> _getExistingDownloadItems() {
     final existing = <String>[];
     if (_downloadPlatformTools) {
-      final adbPath =
-          ToolPaths.getDownloadedAdbPath(baseDir: _installDir);
-      final platformDir =
-          Directory(path.join(_installDir, 'platform-tools'));
+      final adbPath = ToolPaths.getDownloadedAdbPath(baseDir: _installDir);
+      final platformDir = Directory(path.join(_installDir, 'platform-tools'));
       if (adbPath != null || platformDir.existsSync()) {
         existing.add(t.settings.download_platform_tools);
       }
@@ -965,10 +970,7 @@ class _DependencyDownloadDialogState extends State<DependencyDownloadDialog> {
     if (_downloadBuildTools) {
       final buildRoot = Directory(path.join(_installDir, 'build-tools'));
       if (buildRoot.existsSync() &&
-          buildRoot
-              .listSync()
-              .whereType<Directory>()
-              .isNotEmpty) {
+          buildRoot.listSync().whereType<Directory>().isNotEmpty) {
         existing.add(t.settings.download_build_tools);
       }
     }
@@ -1034,8 +1036,8 @@ class _DependencyDownloadDialogState extends State<DependencyDownloadDialog> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
-              t.settings.download_dependencies_success(path: _installDir)),
+          content:
+              Text(t.settings.download_dependencies_success(path: _installDir)),
         ),
       );
     } catch (e) {

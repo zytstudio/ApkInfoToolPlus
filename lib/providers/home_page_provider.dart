@@ -1,4 +1,4 @@
-import 'package:apk_info_tool/pages/pages.dart';
+import 'package:apk_info_tool_plus/pages/pages.dart';
 import 'package:flutter/widgets.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 

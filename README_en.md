@@ -1,8 +1,12 @@
 <p align="center">
-  <img src="assets/image/icon_512.png" width="120" alt="APK Info Tool">
+  <img src="assets/image/icon_512.png" width="120" alt="ApkInfoToolPlus">
 </p>
 
-<h1 align="center">APK Info Tool</h1>
+<h1 align="center">ApkInfoToolPlus</h1>
+
+<p align="center">
+  <strong>A fork of <a href="https://github.com/huanfeng/ApkInfoTool">huanfeng/ApkInfoTool</a> with a few additional features, independently maintained by a different maintainer.</strong><br>
+</p>
 
 <p align="center">
   <strong>Lightweight yet powerful cross-platform Android package analyzer and installer</strong><br>
@@ -10,11 +14,11 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/huanfeng/ApkInfoTool/releases/latest"><img src="https://img.shields.io/github/v/release/huanfeng/ApkInfoTool?style=flat-square&color=28a745" alt="Release"></a>
-  <a href="https://github.com/huanfeng/ApkInfoTool/actions/workflows/build.yml"><img src="https://img.shields.io/github/actions/workflow/status/huanfeng/ApkInfoTool/build.yml?style=flat-square" alt="Build"></a>
-  <a href="https://github.com/huanfeng/ApkInfoTool/blob/main/LICENSE"><img src="https://img.shields.io/github/license/huanfeng/ApkInfoTool?style=flat-square" alt="License"></a>
+  <a href="https://github.com/venti1112/ApkInfoToolPlus/releases/latest"><img src="https://img.shields.io/github/v/release/venti1112/ApkInfoToolPlus?style=flat-square&color=28a745" alt="Release"></a>
+  <a href="https://github.com/venti1112/ApkInfoToolPlus/actions/workflows/build.yml"><img src="https://img.shields.io/github/actions/workflow/status/venti1112/ApkInfoToolPlus/build.yml?style=flat-square" alt="Build"></a>
+  <a href="https://github.com/venti1112/ApkInfoToolPlus/blob/main/LICENSE"><img src="https://img.shields.io/github/license/venti1112/ApkInfoToolPlus?style=flat-square" alt="License"></a>
   <img src="https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux-blue?style=flat-square" alt="Platform">
-  <a href="https://github.com/huanfeng/ApkInfoTool/stargazers"><img src="https://img.shields.io/github/stars/huanfeng/ApkInfoTool?style=flat-square" alt="Stars"></a>
+  <a href="https://github.com/venti1112/ApkInfoToolPlus/stargazers"><img src="https://img.shields.io/github/stars/venti1112/ApkInfoToolPlus?style=flat-square" alt="Stars"></a>
 </p>
 
 <p align="center">
@@ -56,22 +60,11 @@
 
 ### Package Managers
 
-**Windows — Scoop (Recommended)**
-
-```bash
-scoop bucket add huanfeng https://github.com/huanfeng/scoop-bucket
-scoop install apk_info_tool
-```
-
-**macOS — Homebrew**
-
-```bash
-brew install --cask huanfeng/homebrew-tap/apk-info-tool
-```
+> ApkInfoToolPlus does not yet publish an independent Scoop bucket or Homebrew tap. The upstream package sources do not install this project.
 
 ### Manual Download
 
-Grab the latest release for your platform from [Releases](https://github.com/huanfeng/ApkInfoTool/releases/latest):
+Grab the latest release for your platform from [Releases](https://github.com/venti1112/ApkInfoToolPlus/releases/latest):
 
 | Platform | Format | Notes |
 |----------|--------|-------|
@@ -82,7 +75,7 @@ Grab the latest release for your platform from [Releases](https://github.com/hua
 
 ## Built-in APK Parser
 
-Starting from v2.0, the **built-in parser engine** is enabled by default — a pure Dart implementation that requires no external tools:
+The **built-in parser engine** is implemented entirely in Dart and can parse APK files without requiring any external tools:
 
 - Binary XML decompression and structured AndroidManifest.xml parsing
 - Full resources.arsc parsing (string pools, resource values, type configs, etc.)
@@ -96,7 +89,7 @@ Starting from v2.0, the **built-in parser engine** is enabled by default — a p
 
 ## Comparison
 
-| Capability | APK Info Tool | CLI aapt | Other GUI Tools |
+| Capability | ApkInfoToolPlus | CLI aapt | Other GUI Tools |
 |------------|:---:|:---:|:---:|
 | XAPK / APKM / APKS support | ✅ | ❌ | ⚠️ Partial |
 | Full adaptive icon rendering | ✅ | ❌ | ❌ |
@@ -133,8 +126,8 @@ The app supports the following languages. Language files are located in `assets/
 | Language | Code |
 |----------|------|
 | Simplified Chinese | `zh-CN` |
-| Traditional Chinese (HK) | `zh-HK` |
-| Traditional Chinese (TW) | `zh-TW` |
+| Traditional Chinese (Hong Kong, China) | `zh-HK` |
+| Traditional Chinese (Taiwan, China) | `zh-TW` |
 | English | `en` |
 | Japanese | `ja` |
 | Korean | `ko` |
@@ -142,12 +135,10 @@ The app supports the following languages. Language files are located in `assets/
 ## Platform Notes
 
 **macOS**
+- Not fully tested — please [open an issue](https://github.com/venti1112/ApkInfoToolPlus/issues) if you encounter problems
 - Sandbox restrictions limit the rename feature; only built-in adb/aapt2 can be used
 - apksigner requires Java Runtime and is not bundled on macOS
 - No developer certificate — first launch requires manual trust: `System Settings → Privacy & Security → Open Anyway`
-
-**Linux**
-- Not fully tested — please [open an issue](https://github.com/huanfeng/ApkInfoTool/issues) if you encounter problems
 
 **Icon Display**
 - Rendering of XML adaptive icons may differ slightly from the actual device display
@@ -166,10 +157,13 @@ Contributions are welcome!
 4. Push to the branch (`git push origin feature/AmazingFeature`)
 5. Open a Pull Request
 
-## Acknowledgments
+## Upstream & Acknowledgments
 
+- Derived from [huanfeng/ApkInfoTool](https://github.com/huanfeng/ApkInfoTool); thanks to the original author and contributors for their open-source work
 - App icon created with [AppIcon Forge](https://github.com/zhangyu1818/appicon-forge)
 
 ## License
 
 This project is licensed under the [MIT License](LICENSE).
+
+**Copyright**: © 2024 huanfeng and © 2026 venti1112. All rights reserved.

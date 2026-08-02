@@ -1,23 +1,24 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
-import 'package:apk_info_tool/apkparser/apk_info.dart';
-import 'package:apk_info_tool/utils/i18n_manager.dart';
-import 'package:apk_info_tool/main.dart';
-import 'package:apk_info_tool/pages/install_dialog.dart';
-import 'package:apk_info_tool/pages/pages.dart';
-import 'package:apk_info_tool/pages/text_info.dart';
-import 'package:apk_info_tool/providers/home_page_provider.dart';
-import 'package:apk_info_tool/providers/info_page_provider.dart';
-import 'package:apk_info_tool/providers/setting_provider.dart';
-import 'package:apk_info_tool/providers/ui_config_provider.dart';
-import 'package:apk_info_tool/utils/android_version.dart';
-import 'package:apk_info_tool/utils/file_hash.dart';
-import 'package:apk_info_tool/utils/format.dart';
-import 'package:apk_info_tool/utils/logger.dart';
-import 'package:apk_info_tool/utils/platform.dart';
-import 'package:apk_info_tool/utils/zip_helper.dart';
-import 'package:apk_info_tool/widgets/title_value_layout.dart';
+import 'package:apk_info_tool_plus/apkparser/apk_info.dart';
+import 'package:apk_info_tool_plus/utils/i18n_manager.dart';
+import 'package:apk_info_tool_plus/main.dart';
+import 'package:apk_info_tool_plus/pages/install_dialog.dart';
+import 'package:apk_info_tool_plus/pages/pages.dart';
+import 'package:apk_info_tool_plus/pages/text_info.dart';
+import 'package:apk_info_tool_plus/providers/home_page_provider.dart';
+import 'package:apk_info_tool_plus/providers/info_page_provider.dart';
+import 'package:apk_info_tool_plus/providers/setting_provider.dart';
+import 'package:apk_info_tool_plus/providers/ui_config_provider.dart';
+import 'package:apk_info_tool_plus/utils/android_version.dart';
+import 'package:apk_info_tool_plus/utils/file_hash.dart';
+import 'package:apk_info_tool_plus/utils/format.dart';
+import 'package:apk_info_tool_plus/utils/logger.dart';
+import 'package:apk_info_tool_plus/utils/platform.dart';
+import 'package:apk_info_tool_plus/utils/zip_helper.dart';
+import 'package:apk_info_tool_plus/widgets/title_value_layout.dart';
 import 'package:desktop_drop/desktop_drop.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -37,20 +38,17 @@ class APKInfoPage extends ConsumerStatefulWidget implements PageBase {
 
 class _APKInfoPageState extends ConsumerState<APKInfoPage> {
   void openFilePicker() async {
-    var result = await FilePicker.platform.pickFiles(
+    final file = await FilePicker.pickFile(
       type: FileType.custom,
       dialogTitle: t.open.select_apk_file,
       allowedExtensions: ['apk', 'xapk', 'apkm', 'apks', 'apk.1', 'apk.1.1'],
       lockParentWindow: true,
     );
-    log.fine('openFilePicker: result=$result');
-    var file = result?.files.single;
+    log.fine('openFilePicker: file=$file');
     // 打开文件选择
-    if (file != null) {
-      log.fine('openFilePicker: filePaths=$file');
-      if (file.path != null) {
-        openApk(file.path!);
-      }
+    final filePath = file?.path;
+    if (filePath != null) {
+      openApk(filePath);
     }
   }
 
@@ -406,8 +404,7 @@ class _APKInfoPageState extends ConsumerState<APKInfoPage> {
                 ),
                 child: Text('default',
                     style: TextStyle(
-                        fontSize: 11,
-                        color: colorScheme.onPrimaryContainer)),
+                        fontSize: 11, color: colorScheme.onPrimaryContainer)),
               ),
               const SizedBox(width: 8),
               Expanded(
@@ -438,15 +435,15 @@ class _APKInfoPageState extends ConsumerState<APKInfoPage> {
                 const SizedBox(width: 8),
                 Container(
                   width: 44,
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                   decoration: BoxDecoration(
                     color: colorScheme.surfaceContainerHighest,
                     borderRadius: BorderRadius.circular(4),
                   ),
                   child: Text(entry.key,
                       style: TextStyle(
-                          fontSize: 11,
-                          color: colorScheme.onSurfaceVariant)),
+                          fontSize: 11, color: colorScheme.onSurfaceVariant)),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
@@ -461,8 +458,9 @@ class _APKInfoPageState extends ConsumerState<APKInfoPage> {
         return items;
       },
       onSelected: (locale) {
-        ref.read(selectedLabelLocaleProvider.notifier).select(
-            locale == _kDefaultLocale ? null : locale);
+        ref
+            .read(selectedLabelLocaleProvider.notifier)
+            .select(locale == _kDefaultLocale ? null : locale);
       },
     );
   }
@@ -479,8 +477,8 @@ class _APKInfoPageState extends ConsumerState<APKInfoPage> {
     final isParsing = ref.watch(isParsingProvider);
     final enableSignature = ref
         .watch(settingStateProvider.select((value) => value.enableSignature));
-    final enableHash = ref
-        .watch(settingStateProvider.select((value) => value.enableHash));
+    final enableHash =
+        ref.watch(settingStateProvider.select((value) => value.enableHash));
     final textMaxLines =
         ref.watch(uiConfigStateProvider.select((value) => value.textMaxLines));
     final iconRowSpan =
@@ -519,173 +517,168 @@ class _APKInfoPageState extends ConsumerState<APKInfoPage> {
                   child: ListView(
                     padding: const EdgeInsets.symmetric(horizontal: 10),
                     children: [
-                          Card(
-                              child: TitleValueLayout(
-                                  title: t.file_info.file,
-                                  value: fileState.filePath ?? "",
-                                  end: _buildFileActionMenu())),
-                          Card(
-                              child: TitleValueLayout(
-                            title: t.file_info.size,
-                            value: fileState.fileSize != null
-                                ? "${formatFileSize(fileState.fileSize)} (${fileState.fileSize} Bytes)"
-                                : "",
-                          )),
-                          Card(
-                              child: TitleValueLayout(
-                            title: t.apk_info.app_name,
-                            value: _getDisplayLabel(apkInfo),
-                            end: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                _buildLabelLocaleMenu(apkInfo),
-                                _buildCopyButton(
-                                    _getDisplayLabel(apkInfo),
-                                    apkInfo?.label != null),
-                              ],
-                            ),
-                          )),
-                          Card(
-                              child: TitleValueLayout(
-                            title: t.apk_info.package_name,
-                            value: apkInfo?.packageName ?? "",
-                            end: _buildCopyButton(apkInfo?.packageName,
-                                apkInfo?.packageName != null),
-                          )),
-                          Row(
-                            crossAxisAlignment:
-                                CrossAxisAlignment.center,
+                      Card(
+                          child: TitleValueLayout(
+                              title: t.file_info.file,
+                              value: fileState.filePath ?? "",
+                              end: _buildFileActionMenu())),
+                      Card(
+                          child: TitleValueLayout(
+                        title: t.file_info.size,
+                        value: fileState.fileSize != null
+                            ? "${formatFileSize(fileState.fileSize)} (${fileState.fileSize} Bytes)"
+                            : "",
+                      )),
+                      Card(
+                          child: TitleValueLayout(
+                        title: t.apk_info.app_name,
+                        value: _getDisplayLabel(apkInfo),
+                        end: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            _buildLabelLocaleMenu(apkInfo),
+                            _buildCopyButton(_getDisplayLabel(apkInfo),
+                                apkInfo?.label != null),
+                          ],
+                        ),
+                      )),
+                      Card(
+                          child: TitleValueLayout(
+                        title: t.apk_info.package_name,
+                        value: apkInfo?.packageName ?? "",
+                        end: _buildCopyButton(
+                            apkInfo?.packageName, apkInfo?.packageName != null),
+                      )),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          Expanded(
+                              child: Column(
                             children: [
-                              Expanded(
-                                  child: Column(
-                                children: [
-                                  Card(
-                                      child: TitleValueLayout(
-                                    title: t.apk_info.version_code,
-                                    value:
-                                        "${apkInfo?.versionCode ?? ""}",
-                                  )),
-                                  Card(
-                                      child: TitleValueLayout(
-                                    title: t.apk_info.version_name,
-                                    value: apkInfo?.versionName ?? "",
-                                  )),
-                                  if (iconRowSpan >= 3)
-                                    Card(
-                                      child: TitleValueLayout(
-                                        title: t.apk_info.min_sdk,
-                                        value: getSdkVersionText(
-                                            apkInfo?.sdkVersion),
-                                      ),
-                                    ),
-                                  if (apkInfo?.isXapk ?? false)
-                                    Card(
-                                        child: TitleValueLayout(
-                                      title: t.apk_info.archive_type,
-                                      value:
-                                          apkInfo?.archiveType ?? "",
-                                    )),
-                                ],
+                              Card(
+                                  child: TitleValueLayout(
+                                title: t.apk_info.version_code,
+                                value: "${apkInfo?.versionCode ?? ""}",
                               )),
-                              _buildIconWidget(apkInfo, iconRowSpan),
+                              Card(
+                                  child: TitleValueLayout(
+                                title: t.apk_info.version_name,
+                                value: apkInfo?.versionName ?? "",
+                              )),
+                              if (iconRowSpan >= 3)
+                                Card(
+                                  child: TitleValueLayout(
+                                    title: t.apk_info.min_sdk,
+                                    value:
+                                        getSdkVersionText(apkInfo?.sdkVersion),
+                                  ),
+                                ),
+                              if (apkInfo?.isXapk ?? false)
+                                Card(
+                                    child: TitleValueLayout(
+                                  title: t.apk_info.archive_type,
+                                  value: apkInfo?.archiveType ?? "",
+                                )),
                             ],
+                          )),
+                          _buildIconWidget(apkInfo, iconRowSpan),
+                        ],
+                      ),
+                      if (iconRowSpan < 3)
+                        Card(
+                          child: TitleValueLayout(
+                            title: t.apk_info.min_sdk,
+                            value: getSdkVersionText(apkInfo?.sdkVersion),
                           ),
-                          if (iconRowSpan < 3)
-                            Card(
-                              child: TitleValueLayout(
-                                title: t.apk_info.min_sdk,
-                                value: getSdkVersionText(
-                                    apkInfo?.sdkVersion),
-                              ),
-                            ),
-                          Card(
-                              child: TitleValueLayout(
-                            title: t.apk_info.target_sdk,
-                            value: getSdkVersionText(apkInfo?.targetSdkVersion),
-                          )),
-                          if (apkInfo?.isXapk ?? false)
-                            Card(
-                                child: TitleValueLayout(
-                              title: t.apk_info.split_apks,
-                              value: apkInfo?.splitApks.join("\n") ?? "",
-                              minLines: 1,
-                              maxLines: textMaxLines,
-                              selectable: true,
-                            )),
-                          if ((apkInfo?.obbFiles.isNotEmpty ?? false))
-                            Card(
-                                child: TitleValueLayout(
-                              title: t.apk_info.obb_files,
-                              value: apkInfo?.obbFiles.join("\n") ?? "",
-                              minLines: 1,
-                              maxLines: textMaxLines,
-                              selectable: true,
-                            )),
-                          Card(
-                              child: TitleValueLayout(
-                            title: t.apk_info.screen_size,
-                            value: apkInfo?.supportsScreens.join(" ") ?? "",
-                          )),
-                          Card(
-                              child: TitleValueLayout(
-                            title: t.apk_info.screen_density,
-                            value: apkInfo?.densities.join(" ") ?? "",
-                          )),
-                          Card(
-                              child: TitleValueLayout(
-                            title: t.apk_info.abi,
-                            value: apkInfo?.nativeCodes.join(" ") ?? "",
-                          )),
-                          Card(
-                              child: TitleValueLayout(
-                            title: t.apk_info.languages,
-                            value: apkInfo?.locales.join(" ") ?? "",
-                          )),
-                          Card(
-                              child: TitleValueLayout(
-                            title: t.apk_info.permissions,
-                            value: apkInfo?.usesPermissions.join("\n") ?? "",
-                            minLines: 1,
-                            maxLines: textMaxLines,
-                            selectable: true,
-                          )),
-                          // MD5 哈希值
-                          if (enableHash)
-                            Card(
-                                child: TitleValueLayout(
-                              title: t.file_info.md5,
-                              value: fileState.isComputingHash
-                                  ? t.file_info.computing_hash
-                                  : (fileState.md5Hash ?? ""),
-                              end: _buildCopyButton(
-                                  fileState.md5Hash,
-                                  fileState.md5Hash != null &&
-                                      !fileState.isComputingHash),
-                            )),
-                          // SHA1 哈希值
-                          if (enableHash)
-                            Card(
-                                child: TitleValueLayout(
-                              title: t.file_info.sha1,
-                              value: fileState.isComputingHash
-                                  ? t.file_info.computing_hash
-                                  : (fileState.sha1Hash ?? ""),
-                              end: _buildCopyButton(
-                                  fileState.sha1Hash,
-                                  fileState.sha1Hash != null &&
-                                      !fileState.isComputingHash),
-                            )),
-                          if (enableSignature && !(apkInfo?.isXapk ?? false))
-                            Card(
-                                child: TitleValueLayout(
-                              title: t.apk_info.signature_info,
-                              value: fileState.isComputingSignature
-                                  ? t.file_info.computing_hash
-                                  : (fileState.signatureInfo ?? ""),
-                              minLines: 1,
-                              maxLines: textMaxLines,
-                              selectable: !fileState.isComputingSignature,
-                            )),
+                        ),
+                      Card(
+                          child: TitleValueLayout(
+                        title: t.apk_info.target_sdk,
+                        value: getSdkVersionText(apkInfo?.targetSdkVersion),
+                      )),
+                      if (apkInfo?.isXapk ?? false)
+                        Card(
+                            child: TitleValueLayout(
+                          title: t.apk_info.split_apks,
+                          value: apkInfo?.splitApks.join("\n") ?? "",
+                          minLines: 1,
+                          maxLines: textMaxLines,
+                          selectable: true,
+                        )),
+                      if ((apkInfo?.obbFiles.isNotEmpty ?? false))
+                        Card(
+                            child: TitleValueLayout(
+                          title: t.apk_info.obb_files,
+                          value: apkInfo?.obbFiles.join("\n") ?? "",
+                          minLines: 1,
+                          maxLines: textMaxLines,
+                          selectable: true,
+                        )),
+                      Card(
+                          child: TitleValueLayout(
+                        title: t.apk_info.screen_size,
+                        value: apkInfo?.supportsScreens.join(" ") ?? "",
+                      )),
+                      Card(
+                          child: TitleValueLayout(
+                        title: t.apk_info.screen_density,
+                        value: apkInfo?.densities.join(" ") ?? "",
+                      )),
+                      Card(
+                          child: TitleValueLayout(
+                        title: t.apk_info.abi,
+                        value: apkInfo?.nativeCodes.join(" ") ?? "",
+                      )),
+                      Card(
+                          child: TitleValueLayout(
+                        title: t.apk_info.languages,
+                        value: apkInfo?.locales.join(" ") ?? "",
+                      )),
+                      Card(
+                          child: TitleValueLayout(
+                        title: t.apk_info.permissions,
+                        value: apkInfo?.usesPermissions.join("\n") ?? "",
+                        minLines: 1,
+                        maxLines: textMaxLines,
+                        selectable: true,
+                      )),
+                      // MD5 哈希值
+                      if (enableHash)
+                        Card(
+                            child: TitleValueLayout(
+                          title: t.file_info.md5,
+                          value: fileState.isComputingHash
+                              ? t.file_info.computing_hash
+                              : (fileState.md5Hash ?? ""),
+                          end: _buildCopyButton(
+                              fileState.md5Hash,
+                              fileState.md5Hash != null &&
+                                  !fileState.isComputingHash),
+                        )),
+                      // SHA1 哈希值
+                      if (enableHash)
+                        Card(
+                            child: TitleValueLayout(
+                          title: t.file_info.sha1,
+                          value: fileState.isComputingHash
+                              ? t.file_info.computing_hash
+                              : (fileState.sha1Hash ?? ""),
+                          end: _buildCopyButton(
+                              fileState.sha1Hash,
+                              fileState.sha1Hash != null &&
+                                  !fileState.isComputingHash),
+                        )),
+                      if (enableSignature && !(apkInfo?.isXapk ?? false))
+                        Card(
+                            child: TitleValueLayout(
+                          title: t.apk_info.signature_info,
+                          value: fileState.isComputingSignature
+                              ? t.file_info.computing_hash
+                              : (fileState.signatureInfo ?? ""),
+                          minLines: 1,
+                          maxLines: textMaxLines,
+                          selectable: !fileState.isComputingSignature,
+                        )),
                     ],
                   ),
                 ),
@@ -727,8 +720,7 @@ class _APKInfoPageState extends ConsumerState<APKInfoPage> {
   PopupMenuButton<String> _buildMoreMenuButton(BuildContext context) {
     final apkInfo = ref.watch(currentApkInfoProvider);
     final state = ref.watch(currentFileStateProvider);
-    log.fine(
-        "_buildMoreMenuButton: state.filePath=${state.filePath}");
+    log.fine("_buildMoreMenuButton: state.filePath=${state.filePath}");
     return PopupMenuButton<String>(
       icon: const Icon(Icons.more_horiz),
       tooltip: t.home.more_actions,
@@ -935,16 +927,14 @@ class _APKInfoPageState extends ConsumerState<APKInfoPage> {
     }
 
     // 导出分组
-    items.add(_buildMenuItem(
-        'export_png', Icons.image, t.icon.export_as_png,
+    items.add(_buildMenuItem('export_png', Icons.image, t.icon.export_as_png,
         enabled: apkInfo.mainIconImage != null));
 
     // SVG 导出（仅 XML 矢量图候选可用）
     final isXmlVector = selectedIndex >= 0 &&
         selectedIndex < candidates.length &&
         candidates[selectedIndex].type == IconCandidateType.xmlVector;
-    items.add(_buildMenuItem(
-        'export_svg', Icons.code, t.icon.export_as_svg,
+    items.add(_buildMenuItem('export_svg', Icons.code, t.icon.export_as_svg,
         enabled: apkInfo.mainIconImage != null && isXmlVector));
 
     items.add(_buildMenuItem(
@@ -1006,8 +996,7 @@ class _APKInfoPageState extends ConsumerState<APKInfoPage> {
       // 使用高清渲染导出（XML 矢量图 1024x1024 + 透明背景）
       ui.Image? exportImage;
       bool needDisposeExport = false;
-      if (selectedIndex >= 0 &&
-          selectedIndex < apkInfo.iconCandidates.length) {
+      if (selectedIndex >= 0 && selectedIndex < apkInfo.iconCandidates.length) {
         exportImage = await apkInfo.renderIconForExport(selectedIndex);
         if (exportImage != null) {
           needDisposeExport = true;
@@ -1026,16 +1015,15 @@ class _APKInfoPageState extends ConsumerState<APKInfoPage> {
       if (byteData == null) return;
 
       final fileName = '${apkInfo.label ?? "icon"}_icon.png';
-      final savePath = await FilePicker.platform.saveFile(
+      final savePath = await FilePicker.saveFile(
         dialogTitle: t.icon.export_icon,
         fileName: fileName,
         type: FileType.custom,
         allowedExtensions: ['png'],
+        bytes: byteData.buffer.asUint8List(),
         lockParentWindow: true,
       );
       if (savePath == null) return;
-
-      await File(savePath).writeAsBytes(byteData.buffer.asUint8List());
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(t.icon.export_success)),
@@ -1067,16 +1055,15 @@ class _APKInfoPageState extends ConsumerState<APKInfoPage> {
       }
 
       final fileName = '${apkInfo.label ?? "icon"}_icon.svg';
-      final savePath = await FilePicker.platform.saveFile(
+      final savePath = await FilePicker.saveFile(
         dialogTitle: t.icon.export_icon,
         fileName: fileName,
         type: FileType.custom,
         allowedExtensions: ['svg'],
+        bytes: Uint8List.fromList(utf8.encode(svgString)),
         lockParentWindow: true,
       );
       if (savePath == null) return;
-
-      await File(savePath).writeAsString(svgString);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(t.icon.export_success)),
@@ -1099,8 +1086,7 @@ class _APKInfoPageState extends ConsumerState<APKInfoPage> {
       String ext = '.png';
 
       // 尝试从 APK 中读取原始文件字节
-      if (selectedIndex >= 0 &&
-          selectedIndex < apkInfo.iconCandidates.length) {
+      if (selectedIndex >= 0 && selectedIndex < apkInfo.iconCandidates.length) {
         final candidate = apkInfo.iconCandidates[selectedIndex];
         if (candidate.rawBytes == null) {
           final zip = ZipHelper();
@@ -1121,22 +1107,20 @@ class _APKInfoPageState extends ConsumerState<APKInfoPage> {
       if (bytes == null) {
         final image = apkInfo.mainIconImage;
         if (image == null) return;
-        final byteData =
-            await image.toByteData(format: ui.ImageByteFormat.png);
+        final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
         if (byteData == null) return;
         bytes = byteData.buffer.asUint8List();
         ext = '.png';
       }
 
       final fileName = '${apkInfo.label ?? "icon"}_icon$ext';
-      final savePath = await FilePicker.platform.saveFile(
+      final savePath = await FilePicker.saveFile(
         dialogTitle: t.icon.export_icon,
         fileName: fileName,
+        bytes: bytes,
         lockParentWindow: true,
       );
       if (savePath == null) return;
-
-      await File(savePath).writeAsBytes(bytes);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(t.icon.export_success)),

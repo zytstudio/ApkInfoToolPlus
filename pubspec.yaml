@@ -1,9 +1,8 @@
-name: apk_info_tool
-description: An apk info tool.
-homepage: https://feng.to
+name: apk_info_tool_plus
+description: An independent cross-platform APK information and installation tool.
+homepage: https://github.com/venti1112/ApkInfoToolPlus
 publish_to: "none" # Remove this line if you wish to publish to pub.dev
 
-# Git release 时会自动从tag同步
 version: 1.0.0
 
 environment:
@@ -17,15 +16,14 @@ dependencies:
   path: ^1.9.0
   path_provider: ^2.1.2
   url_launcher: ^6.2.1
-  package_info_plus: ^9.0.0
-  intl: 0.20.2
-  file_picker: ^10.3.8
+  package_info_plus: ^10.2.1
+  intl: ^0.20.2
+  file_picker: ^12.0.0-beta.7
   window_manager: ^0.5.1
   shared_preferences: ^2.3.3
   flutter_colorpicker: ^1.0.3
   desktop_drop: ^0.7.0
-  archive:
-    git: https://github.com/huanfeng/archive.git
+  archive: ^4.0.9
   logging: ^1.3.0
   crypto: ^3.0.6
   riverpod: ^3.0.3
@@ -40,12 +38,11 @@ dependencies:
 dev_dependencies:
   flutter_test:
     sdk: flutter
-  test: ^1.31.0
   flutter_lints: ^6.0.0
   inno_bundle: ^0.11.2
   riverpod_lint: ^3.0.3
   riverpod_generator: ^4.0.0+1
-  build_runner: ^2.4.13
+  build_runner: ^2.15.1
   freezed: ^3.2.3
 
 flutter:
@@ -55,9 +52,9 @@ flutter:
     - assets/i18n/
 
 inno_bundle:
-  id: 8cdac933-dde4-5d06-985d-4c99f7247903
-  publisher: Feng
-  name: ApkInfoTool
+  id: 915266fe-277d-5083-8920-3eef4759b180
+  publisher: venti1112
+  name: ApkInfoToolPlus
   languages:
     - english
   file_extensions_associations:

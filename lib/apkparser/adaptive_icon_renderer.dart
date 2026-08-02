@@ -5,9 +5,9 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui';
 
-import 'package:apk_info_tool/apkparser/binary_xml.dart';
-import 'package:apk_info_tool/utils/logger.dart';
-import 'package:apk_info_tool/utils/zip_helper.dart';
+import 'package:apk_info_tool_plus/apkparser/binary_xml.dart';
+import 'package:apk_info_tool_plus/utils/logger.dart';
+import 'package:apk_info_tool_plus/utils/zip_helper.dart';
 import 'package:apk_parser/apk_parser.dart' as apk_parser;
 import 'package:path_drawing/path_drawing.dart';
 import 'package:xml/xml.dart' as xml;

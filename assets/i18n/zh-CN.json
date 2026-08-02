@@ -1,7 +1,7 @@
 {
   "_name": "简体中文",
   "_locale": "zh-CN",
-  "title": "APK Info Tool",
+  "title": "ApkInfoToolPlus",
   "base": {
     "select": "选择",
     "confirm": "确定",

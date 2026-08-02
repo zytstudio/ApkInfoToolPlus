@@ -1,4 +1,4 @@
-import 'package:apk_info_tool/apkparser/apk_info.dart';
+import 'package:apk_info_tool_plus/apkparser/apk_info.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'info_page_provider.g.dart';

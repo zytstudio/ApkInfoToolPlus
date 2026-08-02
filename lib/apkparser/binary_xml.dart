@@ -5,8 +5,8 @@ import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-import 'package:apk_info_tool/utils/byte_data_reader.dart';
-import 'package:apk_info_tool/utils/logger.dart';
+import 'package:apk_info_tool_plus/utils/byte_data_reader.dart';
+import 'package:apk_info_tool_plus/utils/logger.dart';
 
 class XmlElement {
   String name = "";

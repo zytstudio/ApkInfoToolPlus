@@ -2,8 +2,8 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:apk_info_tool/utils/logger.dart';
-import 'package:apk_info_tool/utils/tool_paths.dart';
+import 'package:apk_info_tool_plus/utils/logger.dart';
+import 'package:apk_info_tool_plus/utils/tool_paths.dart';
 import 'package:archive/archive.dart';
 import 'package:path/path.dart' as path;
 
@@ -207,7 +207,7 @@ class ToolDownloader {
         detail: uri.toFilePath(),
       );
       }
-      final dir = await Directory.systemTemp.createTemp('apk_info_tool_$prefix');
+      final dir = await Directory.systemTemp.createTemp('apk_info_tool_plus_$prefix');
       final target = File(path.join(dir.path, path.basename(uri.path)));
       await source.copy(target.path);
       return target;
@@ -220,7 +220,7 @@ class ToolDownloader {
         throw Exception('HTTP ${response.statusCode}');
       }
       final bytes = await _readResponseBytes(response, onProgress);
-      final dir = await Directory.systemTemp.createTemp('apk_info_tool_$prefix');
+      final dir = await Directory.systemTemp.createTemp('apk_info_tool_plus_$prefix');
       final file = File(path.join(dir.path, path.basename(uri.path)));
       await file.writeAsBytes(bytes, flush: true);
       return file;

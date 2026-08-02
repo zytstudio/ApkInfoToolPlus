@@ -1,8 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:apk_info_tool/utils/tool_paths.dart';
-import 'package:apk_info_tool/utils/translations.dart';
+import 'package:apk_info_tool_plus/utils/tool_paths.dart';
+import 'package:apk_info_tool_plus/utils/translations.dart';
 import 'package:flutter/material.dart';
 import 'package:path/path.dart' as p;
 

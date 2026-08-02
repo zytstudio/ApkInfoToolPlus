@@ -1,7 +1,7 @@
 import 'dart:io';
 
-import 'package:apk_info_tool/config.dart';
-import 'package:apk_info_tool/utils/tool_paths.dart';
+import 'package:apk_info_tool_plus/config.dart';
+import 'package:apk_info_tool_plus/utils/tool_paths.dart';
 
 // 辅助获取命令行路径
 class CommandTools {

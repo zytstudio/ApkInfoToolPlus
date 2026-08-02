@@ -44,7 +44,7 @@
             <string>Default</string>
             <key>LSItemContentTypes</key>
             <array>
-                <string>to.feng.app.apkinfotool.apkInfoTool</string>
+                <string>com.venti1112.apkinfotoolplus.apk</string>
             </array>
 
             <!-- 新增以下两个键 -->
@@ -60,7 +60,7 @@
     <array>
         <dict>
             <key>UTTypeIdentifier</key>
-            <string>to.feng.app.apkinfotool.apkInfoTool</string>
+            <string>com.venti1112.apkinfotoolplus.apk</string>
             <key>UTTypeDescription</key>
             <string>APK File</string>
             <key>UTTypeConformsTo</key>

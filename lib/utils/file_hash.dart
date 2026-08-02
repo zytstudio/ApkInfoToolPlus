@@ -2,7 +2,7 @@ import 'dart:io';
 import 'dart:isolate';
 import 'dart:typed_data';
 
-import 'package:apk_info_tool/utils/logger.dart';
+import 'package:apk_info_tool_plus/utils/logger.dart';
 import 'package:crypto/crypto.dart';
 
 /// 简单的 Digest 收集器，用于 chunked conversion

@@ -8,7 +8,7 @@ on:
         required: true
         type: string
       publish_release:
-        description: "Publish a GitHub Release and update package repositories"
+        description: "Publish a GitHub Release"
         required: true
         default: false
         type: boolean
@@ -85,7 +85,7 @@ jobs:
       - name: Create ZIP Package
         run: |
           cd build/windows/x64/runner/Release
-          7z a ../../installer/Release/ApkInfoTool-Windows-x86_64-${{ needs.prepare-version.outputs.version }}.zip *
+          7z a ../../installer/Release/ApkInfoToolPlus-Windows-x86_64-${{ needs.prepare-version.outputs.version }}.zip *
 
       - name: Upload Artifact
         uses: actions/upload-artifact@v4
@@ -135,15 +135,15 @@ jobs:
       - name: Create DMG
         run: |
           create-dmg \
-            --volname "APK Info Tool ${{ needs.prepare-version.outputs.version }}" \
+            --volname "ApkInfoToolPlus ${{ needs.prepare-version.outputs.version }}" \
             --window-pos 200 120 \
             --window-size 800 400 \
             --icon-size 100 \
-            --icon "apk_info_tool.app" 200 190 \
-            --hide-extension "apk_info_tool.app" \
+            --icon "ApkInfoToolPlus.app" 200 190 \
+            --hide-extension "ApkInfoToolPlus.app" \
             --app-drop-link 600 185 \
-            "build/macos/APKInfoTool-${{ needs.prepare-version.outputs.version }}.dmg" \
-            "build/macos/Build/Products/Release/apk_info_tool.app"
+            "build/macos/ApkInfoToolPlus-${{ needs.prepare-version.outputs.version }}.dmg" \
+            "build/macos/Build/Products/Release/ApkInfoToolPlus.app"
 
       - name: Upload Artifact
         uses: actions/upload-artifact@v4
@@ -209,18 +209,18 @@ jobs:
           cp -r build/linux/x64/release/bundle AppDir/app
 
           # 设置正确的权限
-          chmod +x AppDir/app/apk_info_tool
+          chmod +x AppDir/app/apk_info_tool_plus
           chmod +x AppDir/app/lib/*.so*
 
           # 创建必要的目录
           mkdir -p AppDir/usr/share/{applications,icons/hicolor/256x256/apps}
 
           # 创建 desktop 文件
-          cat > AppDir/usr/share/applications/apk-info-tool.desktop << EOF
+          cat > AppDir/usr/share/applications/apk-info-tool-plus.desktop << EOF
           [Desktop Entry]
-          Name=APK Info Tool
+          Name=ApkInfoToolPlus
           Exec=AppRun
-          Icon=apk_info_tool
+          Icon=apk_info_tool_plus
           Type=Application
           Categories=Development;
           Terminal=false
@@ -228,7 +228,7 @@ jobs:
           EOF
 
           # 复制图标
-          cp assets/image/icon.png AppDir/usr/share/icons/hicolor/256x256/apps/apk_info_tool.png
+          cp assets/image/icon.png AppDir/usr/share/icons/hicolor/256x256/apps/apk_info_tool_plus.png
 
           # 创建 AppRun 文件
           cat > AppDir/AppRun << EOF
@@ -236,7 +236,7 @@ jobs:
           HERE=\$(dirname \$(readlink -f "\${0}"))
           export LD_LIBRARY_PATH=\${HERE}/usr/lib:\$LD_LIBRARY_PATH
           cd \${HERE}/app
-          exec ./apk_info_tool "\$@"
+          exec ./apk_info_tool_plus "\$@"
           EOF
 
           chmod +x AppDir/AppRun
@@ -248,12 +248,12 @@ jobs:
           # 运行 linuxdeploy 并启用调试输出
           ARCH=x86_64 ./linuxdeploy \
             --appdir AppDir \
-            --desktop-file=AppDir/usr/share/applications/apk-info-tool.desktop \
+            --desktop-file=AppDir/usr/share/applications/apk-info-tool-plus.desktop \
             --output appimage \
             -v0
 
           # 重命名 AppImage
-          mv *.AppImage APKInfoTool-${{ needs.prepare-version.outputs.version }}-x86_64.AppImage
+          mv *.AppImage ApkInfoToolPlus-${{ needs.prepare-version.outputs.version }}-x86_64.AppImage
 
       - name: Upload Artifact
         uses: actions/upload-artifact@v4
@@ -284,206 +284,3 @@ jobs:
             windows-release/*.zip
             macos-dmg/*.dmg
             linux-appimage/*.AppImage
-
-  publish-scoop:
-    needs: [prepare-version, create-release]
-    runs-on: ubuntu-latest
-    if: needs.prepare-version.outputs.should_publish == 'true'
-
-    steps:
-      - name: Prepare Scoop Metadata
-        id: scoop
-        shell: bash
-        env:
-          VERSION: ${{ needs.prepare-version.outputs.version }}
-        run: |
-          set -euo pipefail
-          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
-
-      - name: Dispatch Scoop Bucket Update
-        shell: bash
-        env:
-          BUCKET_REPO: huanfeng/scoop-bucket
-          GH_TOKEN: ${{ secrets.SCOOP_BUCKET_GITHUB_TOKEN }}
-          VERSION: ${{ steps.scoop.outputs.version }}
-          REPO: ${{ github.repository }}
-        run: |
-          set -euo pipefail
-          if [ -z "${GH_TOKEN:-}" ]; then
-            echo "SCOOP_BUCKET_GITHUB_TOKEN is not set."
-            exit 1
-          fi
-          curl -sS -X POST \
-            -H "Accept: application/vnd.github+json" \
-            -H "Authorization: Bearer ${GH_TOKEN}" \
-            -H "X-GitHub-Api-Version: 2022-11-28" \
-            "https://api.github.com/repos/${BUCKET_REPO}/dispatches" \
-            -d "$(jq -n \
-              --arg app "apk_info_tool" \
-              --arg repo "$REPO" \
-              --arg ver "$VERSION" \
-              --arg asset "ApkInfoTool-Windows-x86_64-${VERSION}.zip" \
-              --arg bin "apk_info_tool.exe" \
-              --arg desc "A simple tool for viewing APK/XAPK/APKM file information and installation." \
-              --arg homepage "https://github.com/huanfeng/ApkInfoTool" \
-              --arg license "MIT" \
-              '{
-                event_type: "update-scoop-manifest",
-                client_payload: {
-                  app: $app,
-                  repo: $repo,
-                  version: $ver,
-                  asset_name: $asset,
-                  bin: $bin,
-                  description: $desc,
-                  homepage: $homepage,
-                  license: $license
-                }
-              }')"
-
-  publish-homebrew:
-    needs: [prepare-version, create-release]
-    runs-on: ubuntu-latest
-    if: needs.prepare-version.outputs.should_publish == 'true'
-
-    steps:
-      - name: Download macOS Artifact
-        uses: actions/download-artifact@v4
-        with:
-          name: macos-dmg
-          path: macos-dmg
-
-      - name: Prepare Homebrew Metadata
-        id: brew
-        shell: bash
-        env:
-          VERSION: ${{ needs.prepare-version.outputs.version }}
-        run: |
-          set -euo pipefail
-          DMG_PATH=$(ls macos-dmg/*.dmg | head -n 1)
-          DMG_NAME=$(basename "$DMG_PATH")
-          SHA256=$(sha256sum "$DMG_PATH" | awk '{print $1}')
-          echo "dmg_name=$DMG_NAME" >> "$GITHUB_OUTPUT"
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          echo "sha256=$SHA256" >> "$GITHUB_OUTPUT"
-
-      - name: Dispatch Tap Update (Cask)
-        shell: bash
-        env:
-          TAP_REPO: huanfeng/homebrew-tap
-          GH_TOKEN: ${{ secrets.HOMEBREW_TAP_DISPATCH_TOKEN }}
-          VERSION: ${{ steps.brew.outputs.version }}
-          SHA256: ${{ steps.brew.outputs.sha256 }}
-          DMG_NAME: ${{ steps.brew.outputs.dmg_name }}
-          RELEASE_TAG: ${{ needs.prepare-version.outputs.release_tag }}
-          REPO: ${{ github.repository }}
-        run: |
-          set -euo pipefail
-          if [ -z "${GH_TOKEN:-}" ]; then
-            echo "HOMEBREW_TAP_DISPATCH_TOKEN is not set."
-            exit 1
-          fi
-          curl -sS -X POST \
-            -H "Accept: application/vnd.github+json" \
-            -H "Authorization: Bearer ${GH_TOKEN}" \
-            -H "X-GitHub-Api-Version: 2022-11-28" \
-            "https://api.github.com/repos/${TAP_REPO}/dispatches" \
-            -d "$(jq -n \
-              --arg repo "$REPO" \
-              --arg tag "$RELEASE_TAG" \
-              --arg ver "$VERSION" \
-              --arg dmg "$DMG_NAME" \
-              --arg sha "$SHA256" \
-              '{
-                event_type: "update-cask",
-                client_payload: {
-                  repo: $repo,
-                  release_tag: $tag,
-                  version: $ver,
-                  dmg_name: $dmg,
-                  sha256: $sha
-                }
-              }')"
-
-  publish-homebrew-formula:
-    needs: [prepare-version, create-release]
-    runs-on: ubuntu-latest
-    if: needs.prepare-version.outputs.should_publish == 'true'
-
-    steps:
-      - name: Download macOS Artifact
-        uses: actions/download-artifact@v4
-        with:
-          name: macos-dmg
-          path: macos-dmg
-
-      - name: Download Linux Artifact
-        uses: actions/download-artifact@v4
-        with:
-          name: linux-appimage
-          path: linux-appimage
-
-      - name: Prepare Homebrew Formula Metadata
-        id: formula
-        shell: bash
-        env:
-          VERSION: ${{ needs.prepare-version.outputs.version }}
-        run: |
-          set -euo pipefail
-          DMG_PATH=$(ls macos-dmg/*.dmg | head -n 1)
-          DMG_NAME=$(basename "$DMG_PATH")
-          DMG_SHA256=$(sha256sum "$DMG_PATH" | awk '{print $1}')
-
-          APPIMAGE_PATH=$(ls linux-appimage/*.AppImage | head -n 1)
-          APPIMAGE_NAME=$(basename "$APPIMAGE_PATH")
-          APPIMAGE_SHA256=$(sha256sum "$APPIMAGE_PATH" | awk '{print $1}')
-
-          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
-          echo "dmg_name=$DMG_NAME" >> "$GITHUB_OUTPUT"
-          echo "dmg_sha256=$DMG_SHA256" >> "$GITHUB_OUTPUT"
-          echo "appimage_name=$APPIMAGE_NAME" >> "$GITHUB_OUTPUT"
-          echo "appimage_sha256=$APPIMAGE_SHA256" >> "$GITHUB_OUTPUT"
-
-      - name: Dispatch Tap Update (Formula)
-        shell: bash
-        env:
-          TAP_REPO: huanfeng/homebrew-tap
-          GH_TOKEN: ${{ secrets.HOMEBREW_TAP_DISPATCH_TOKEN }}
-          VERSION: ${{ steps.formula.outputs.version }}
-          DMG_NAME: ${{ steps.formula.outputs.dmg_name }}
-          DMG_SHA256: ${{ steps.formula.outputs.dmg_sha256 }}
-          APPIMAGE_NAME: ${{ steps.formula.outputs.appimage_name }}
-          APPIMAGE_SHA256: ${{ steps.formula.outputs.appimage_sha256 }}
-          RELEASE_TAG: ${{ needs.prepare-version.outputs.release_tag }}
-          REPO: ${{ github.repository }}
-        run: |
-          set -euo pipefail
-          if [ -z "${GH_TOKEN:-}" ]; then
-            echo "HOMEBREW_TAP_DISPATCH_TOKEN is not set."
-            exit 1
-          fi
-          curl -sS -X POST \
-            -H "Accept: application/vnd.github+json" \
-            -H "Authorization: Bearer ${GH_TOKEN}" \
-            -H "X-GitHub-Api-Version: 2022-11-28" \
-            "https://api.github.com/repos/${TAP_REPO}/dispatches" \
-            -d "$(jq -n \
-              --arg repo "$REPO" \
-              --arg tag "$RELEASE_TAG" \
-              --arg ver "$VERSION" \
-              --arg dmg "$DMG_NAME" \
-              --arg dmg_sha "$DMG_SHA256" \
-              --arg appimage "$APPIMAGE_NAME" \
-              --arg appimage_sha "$APPIMAGE_SHA256" \
-              '{
-                event_type: "update-formula",
-                client_payload: {
-                  repo: $repo,
-                  release_tag: $tag,
-                  version: $ver,
-                  dmg_name: $dmg,
-                  dmg_sha256: $dmg_sha,
-                  appimage_name: $appimage,
-                  appimage_sha256: $appimage_sha
-                }
-              }')"

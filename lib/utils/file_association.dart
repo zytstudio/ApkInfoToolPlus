@@ -1,11 +1,11 @@
 import 'dart:io';
 
-import 'package:apk_info_tool/utils/logger.dart';
+import 'package:apk_info_tool_plus/utils/logger.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class FileAssociationManager {
-  static const _progId = 'ApkInfoTool.APK';
-  static const _appName = 'APK Info Tool';
+  static const _progId = 'ApkInfoToolPlus.APK';
+  static const _appName = 'ApkInfoToolPlus';
   static const _extensions = ['.apk', '.xapk', '.apkm', '.apks'];
 
   static bool get isSupported => Platform.isWindows || Platform.isMacOS;
@@ -32,18 +32,15 @@ class FileAssociationManager {
     try {
       final exePath = Platform.resolvedExecutable;
       for (final ext in _extensions) {
-        await _regAdd(
-            'HKCU\\Software\\Classes\\$ext', '', "$_progId.1");
+        await _regAdd('HKCU\\Software\\Classes\\$ext', '', _progId);
         await _regAdd(
             'HKCU\\Software\\Classes\\$ext\\OpenWithProgids', _progId, '');
       }
       await _regAdd('HKCU\\Software\\Classes\\$_progId', '', _appName);
-      await _regAdd('HKCU\\Software\\Classes\\$_progId\\DefaultIcon',
-          '', '"$exePath",0');
       await _regAdd(
-          'HKCU\\Software\\Classes\\$_progId\\shell', '', 'open');
-      await _regAdd(
-          'HKCU\\Software\\Classes\\$_progId\\shell\\open', '', '');
+          'HKCU\\Software\\Classes\\$_progId\\DefaultIcon', '', '"$exePath",0');
+      await _regAdd('HKCU\\Software\\Classes\\$_progId\\shell', '', 'open');
+      await _regAdd('HKCU\\Software\\Classes\\$_progId\\shell\\open', '', '');
       await _regAdd('HKCU\\Software\\Classes\\$_progId\\shell\\open\\command',
           '', '"$exePath" "%1"');
       return true;
@@ -57,7 +54,8 @@ class FileAssociationManager {
     if (!isWindows) return false;
     try {
       for (final ext in _extensions) {
-        await _regDelete('HKCU\\Software\\Classes\\$ext\\OpenWithProgids', _progId);
+        await _regDelete(
+            'HKCU\\Software\\Classes\\$ext\\OpenWithProgids', _progId);
         final keyExists = await _regKeyExists('HKCU\\Software\\Classes\\$ext');
         if (!keyExists) continue;
         final result = await Process.run('reg', [
@@ -66,7 +64,7 @@ class FileAssociationManager {
           '/ve',
         ]);
         if (result.exitCode == 0 &&
-            result.stdout.toString().contains('$_progId.1')) {
+            result.stdout.toString().contains(_progId)) {
           await _regDelete('HKCU\\Software\\Classes\\$ext');
         }
       }
@@ -120,8 +118,7 @@ class FileAssociationManager {
   }
 
   static Future<bool> _regKeyExists(String key) async {
-    final result =
-        await Process.run('reg', ['query', key]);
+    final result = await Process.run('reg', ['query', key]);
     return result.exitCode == 0;
   }
 }

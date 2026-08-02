@@ -1,8 +1,8 @@
-import 'package:apk_info_tool/utils/i18n_manager.dart';
-import 'package:apk_info_tool/pages/info_page.dart';
-import 'package:apk_info_tool/pages/install_page.dart';
-import 'package:apk_info_tool/pages/pages.dart';
-import 'package:apk_info_tool/providers/home_page_provider.dart';
+import 'package:apk_info_tool_plus/utils/i18n_manager.dart';
+import 'package:apk_info_tool_plus/pages/info_page.dart';
+import 'package:apk_info_tool_plus/pages/install_page.dart';
+import 'package:apk_info_tool_plus/pages/pages.dart';
+import 'package:apk_info_tool_plus/providers/home_page_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:window_manager/window_manager.dart';

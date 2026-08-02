@@ -1,9 +1,9 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:apk_info_tool/utils/command_tools.dart';
-import 'package:apk_info_tool/utils/logger.dart';
-import 'package:apk_info_tool/utils/zip_helper.dart';
+import 'package:apk_info_tool_plus/utils/command_tools.dart';
+import 'package:apk_info_tool_plus/utils/logger.dart';
+import 'package:apk_info_tool_plus/utils/zip_helper.dart';
 import 'package:path/path.dart' as path;
 
 class XapkInstaller {

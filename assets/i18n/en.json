@@ -1,7 +1,7 @@
 {
   "_name": "English",
   "_locale": "en",
-  "title": "APK Info Tool",
+  "title": "ApkInfoToolPlus",
   "base": {
     "select": "Select",
     "confirm": "Confirm",

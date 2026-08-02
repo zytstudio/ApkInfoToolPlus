@@ -1,4 +1,4 @@
-import 'package:apk_info_tool/providers/ui_config_provider.dart';
+import 'package:apk_info_tool_plus/providers/ui_config_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 

@@ -1,9 +1,9 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:apk_info_tool/apkparser/adaptive_icon_renderer.dart';
-import 'package:apk_info_tool/apkparser/binary_xml.dart';
-import 'package:apk_info_tool/utils/logger.dart';
+import 'package:apk_info_tool_plus/apkparser/adaptive_icon_renderer.dart';
+import 'package:apk_info_tool_plus/apkparser/binary_xml.dart';
+import 'package:apk_info_tool_plus/utils/logger.dart';
 import 'package:xml/xml.dart' as xml;
 
 /// 将 Android VectorDrawable XML 转换为 SVG 格式
