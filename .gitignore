@@ -54,3 +54,7 @@ lib/gen
 
 # OMC
 .omc
+
+# Build artifacts
+*.AppImage
+/dist/

@@ -168,7 +168,8 @@ jobs:
 
   build-macos:
     needs: prepare-version
-    runs-on: macos-latest
+    # 使用明确的 Intel Runner 构建通用（x86_64 + arm64）版本，避免 macos-latest 调度失败/迁移问题
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
@@ -389,14 +390,17 @@ jobs:
             --output appimage \
             -v0
 
-          # 重命名 AppImage
-          mv *.AppImage ApkInfoToolPlus-${{ needs.prepare-version.outputs.version }}-x86_64.AppImage
+          # 重命名 AppImage（linuxdeploy 输出名不含版本号，避免使用通配符误匹配仓库中的其他 AppImage）
+          mkdir -p dist
+          mv ApkInfoToolPlus-x86_64.AppImage \
+            ApkInfoToolPlus-${{ needs.prepare-version.outputs.version }}-x86_64.AppImage
+          mv ApkInfoToolPlus-${{ needs.prepare-version.outputs.version }}-x86_64.AppImage dist/
 
       - name: Upload Artifact
         uses: actions/upload-artifact@v4
         with:
           name: linux-appimage
-          path: '*.AppImage'
+          path: dist/*.AppImage
 
   build-linux-arm64:
     needs: prepare-version
@@ -489,14 +493,15 @@ jobs:
           EOF
           chmod +x AppDir/AppRun
 
+          mkdir -p dist
           ARCH=arm64 ./appimagetool --appimage-extract-and-run AppDir \
-            ApkInfoToolPlus-${{ needs.prepare-version.outputs.version }}-arm64.AppImage
+            dist/ApkInfoToolPlus-${{ needs.prepare-version.outputs.version }}-arm64.AppImage
 
       - name: Upload Artifact
         uses: actions/upload-artifact@v4
         with:
           name: linux-arm64-appimage
-          path: '*.AppImage'
+          path: dist/*.AppImage
 
   create-release:
     needs: [prepare-version, build-windows, build-windows-arm64, build-macos, build-macos-arm64, build-linux, build-linux-arm64]
