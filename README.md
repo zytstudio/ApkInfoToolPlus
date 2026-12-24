@@ -68,10 +68,12 @@
 
 | 平台 | 格式 | 说明 |
 |------|------|------|
-| Windows | `.exe` | 安装程序 |
-| Windows | `.zip` | 解压即用 |
-| macOS | `.dmg` | 磁盘映像 |
-| Linux | `.AppImage` | 可执行文件 |
+| Windows x64 | `.exe` | 安装程序 |
+| Windows x64 | `.zip` | 解压即用 |
+| Windows ARM64 | `.zip` | 解压即用 |
+| macOS | `.dmg` | 磁盘映像（默认通用版，另提供 ARM64 专用版） |
+| Linux x64 | `.AppImage` | 可执行文件 |
+| Linux ARM64 | `.AppImage` | 可执行文件 |
 
 ## 内置 APK 解析引擎
 
@@ -146,6 +148,8 @@ flutter build linux     # Linux
 ## Android SDK 工具（可选）
 
 内置解析引擎已可满足大部分需求。如需 ADB 安装或签名验证功能，可在应用 **设置** 中一键下载所需工具（adb / aapt2 / apksigner），无需手动安装 Android SDK。
+
+Linux arm64 会自动下载适配 aarch64 的静态工具包（来自社区基于 AOSP 源码的构建），apksigner 仍需要系统安装 Java 运行时。
 
 ## 贡献
 

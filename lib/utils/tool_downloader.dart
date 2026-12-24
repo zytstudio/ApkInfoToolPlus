@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:apk_info_tool_plus/utils/logger.dart';
+import 'package:apk_info_tool_plus/utils/platform.dart';
 import 'package:apk_info_tool_plus/utils/tool_paths.dart';
 import 'package:archive/archive.dart';
 import 'package:path/path.dart' as path;
@@ -25,8 +26,31 @@ class ToolDownloader {
   static const String mirrorRepositoryIndexUrl =
       'https://github.com/huanfeng/apk_info_tool_binary/releases/download/latest/repository2-3.xml';
 
+  // Google 官方 Android SDK 仓库没有提供 Linux arm64 版本的 platform-tools /
+  // build-tools，这里使用社区基于 AOSP 源码构建的 aarch64 静态二进制包。
+  static const String arm64SdkToolsVersion = '37.0.0';
+  static const String arm64SdkToolsArchiveUrl =
+      'https://github.com/lzhiyong/android-sdk-tools/releases/download/$arm64SdkToolsVersion/android-sdk-tools-static-aarch64.zip';
+  static const String arm64SdkToolsLatestArchiveUrl =
+      'https://github.com/lzhiyong/android-sdk-tools/releases/latest/download/android-sdk-tools-static-aarch64.zip';
+
+  // apksigner 是纯 Java 工具，脚本与 jar 与 CPU 架构无关。
+  static const String _aospPrebuiltSdkBaseUrl =
+      'https://android.googlesource.com/platform/prebuilts/sdk/+/refs/heads/main/tools/linux';
+  static const String arm64ApksignerScriptUrl =
+      '$_aospPrebuiltSdkBaseUrl/bin/apksigner?format=TEXT';
+  static const String arm64ApksignerJarUrl =
+      '$_aospPrebuiltSdkBaseUrl/lib/apksigner.jar?format=TEXT';
+
   static Future<ToolDownloadResult> downloadDependencies(
-      ToolDownloadOptions options) async {
+    ToolDownloadOptions options, {
+    HostArchitecture? hostArchitectureOverride,
+  }) async {
+    final architecture = hostArchitectureOverride ?? currentHostArchitecture;
+    if (Platform.isLinux && architecture == HostArchitecture.arm64) {
+      return _downloadArm64Dependencies(options);
+    }
+
     final installDir = options.installDir;
     await Directory(installDir).create(recursive: true);
 
@@ -37,9 +61,8 @@ class ToolDownloader {
       indexUrls,
       options.onProgress,
     );
-    final platformArchive = options.downloadPlatformTools
-        ? _selectPlatformTools(xmlContent)
-        : null;
+    final platformArchive =
+        options.downloadPlatformTools ? _selectPlatformTools(xmlContent) : null;
     final buildTools =
         options.downloadBuildTools ? _selectBuildTools(xmlContent) : null;
 
@@ -84,6 +107,138 @@ class ToolDownloader {
       platformToolsVersion: platformArchive?.version ?? '',
       buildToolsVersion: buildTools?.version ?? '',
     );
+  }
+
+  static Future<ToolDownloadResult> _downloadArm64Dependencies(
+      ToolDownloadOptions options) async {
+    final installDir = options.installDir;
+    await Directory(installDir).create(recursive: true);
+
+    final archiveFile = await _downloadArm64ToolsArchive(
+      _arm64ProgressCallback(options),
+    );
+    try {
+      if (options.downloadPlatformTools) {
+        await _extractPlatformTools(archiveFile, installDir);
+      }
+      if (options.downloadBuildTools) {
+        await _extractBuildTools(
+          archiveFile,
+          installDir,
+          arm64SdkToolsVersion,
+        );
+        await _installArm64Apksigner(installDir, arm64SdkToolsVersion);
+      }
+    } finally {
+      final tempDir = archiveFile.parent;
+      if (path.basename(tempDir.path).startsWith(
+            'apk_info_tool_plus_arm64-tools',
+          )) {
+        try {
+          await tempDir.delete(recursive: true);
+        } catch (_) {}
+      }
+    }
+
+    await _ensureExecutable(
+        ToolPaths.getDownloadedAdbPath(baseDir: installDir) ?? '');
+    await _ensureExecutable(
+        ToolPaths.getDownloadedAapt2Path(baseDir: installDir) ?? '');
+    await _ensureExecutable(
+        ToolPaths.getDownloadedApksignerPath(baseDir: installDir) ?? '');
+
+    return ToolDownloadResult(
+      installDir: installDir,
+      platformToolsVersion:
+          options.downloadPlatformTools ? arm64SdkToolsVersion : '',
+      buildToolsVersion: options.downloadBuildTools ? arm64SdkToolsVersion : '',
+    );
+  }
+
+  static void Function(int received, int total)? _arm64ProgressCallback(
+      ToolDownloadOptions options) {
+    final onProgress = options.onProgress;
+    if (onProgress == null) {
+      return null;
+    }
+    return (received, total) {
+      if (options.downloadPlatformTools) {
+        onProgress(ToolDownloadProgress(
+          task: 'platform-tools',
+          received: received,
+          total: total,
+        ));
+      }
+      if (options.downloadBuildTools) {
+        onProgress(ToolDownloadProgress(
+          task: 'build-tools',
+          received: received,
+          total: total,
+        ));
+      }
+    };
+  }
+
+  static Future<File> _downloadArm64ToolsArchive(
+    void Function(int received, int total)? onProgress,
+  ) async {
+    final urls = [
+      arm64SdkToolsArchiveUrl,
+      arm64SdkToolsLatestArchiveUrl,
+    ];
+    Object? lastError;
+    for (final url in urls) {
+      try {
+        final file = await _downloadToTemp(
+          Uri.parse(url),
+          'arm64-tools',
+          onProgress,
+        );
+        log.info('download arm64 tools archive ok: $url');
+        return file;
+      } catch (e) {
+        lastError = e;
+        log.warning('download arm64 tools archive failed: $url, error=$e');
+      }
+    }
+    throw ToolDownloadException(
+      ToolDownloadError.archiveDownload,
+      detail: lastError?.toString(),
+    );
+  }
+
+  static Future<void> _installArm64Apksigner(
+    String installDir,
+    String version,
+  ) async {
+    final buildToolsDir = path.join(installDir, 'build-tools', version);
+    final libDir = Directory(path.join(buildToolsDir, 'lib'));
+    await libDir.create(recursive: true);
+    try {
+      final scriptText = await _downloadBase64Text(arm64ApksignerScriptUrl);
+      final jarBytes = await _downloadBase64Bytes(arm64ApksignerJarUrl);
+      final scriptFile = File(path.join(buildToolsDir, 'apksigner'));
+      await scriptFile.writeAsString(scriptText, flush: true);
+      final jarFile = File(path.join(libDir.path, 'apksigner.jar'));
+      await jarFile.writeAsBytes(jarBytes, flush: true);
+      log.info('installed apksigner for Linux arm64');
+    } catch (e) {
+      log.warning('download arm64 apksigner failed: $e');
+      throw ToolDownloadException(
+        ToolDownloadError.archiveDownload,
+        detail: e.toString(),
+      );
+    }
+  }
+
+  static Future<String> _downloadBase64Text(String url) async {
+    final bytes = await _downloadBase64Bytes(url);
+    return utf8.decode(bytes);
+  }
+
+  static Future<List<int>> _downloadBase64Bytes(String url) async {
+    final raw = await _downloadText(Uri.parse(url), null);
+    return base64Decode(raw.replaceAll(RegExp(r'\s+'), ''));
   }
 
   static List<String> _buildRepositoryIndexUrls() {
@@ -202,12 +357,13 @@ class ToolDownloader {
     if (uri.scheme == 'file') {
       final source = File(uri.toFilePath());
       if (!source.existsSync()) {
-      throw ToolDownloadException(
-        ToolDownloadError.fileNotFound,
-        detail: uri.toFilePath(),
-      );
+        throw ToolDownloadException(
+          ToolDownloadError.fileNotFound,
+          detail: uri.toFilePath(),
+        );
       }
-      final dir = await Directory.systemTemp.createTemp('apk_info_tool_plus_$prefix');
+      final dir =
+          await Directory.systemTemp.createTemp('apk_info_tool_plus_$prefix');
       final target = File(path.join(dir.path, path.basename(uri.path)));
       await source.copy(target.path);
       return target;
@@ -220,7 +376,8 @@ class ToolDownloader {
         throw Exception('HTTP ${response.statusCode}');
       }
       final bytes = await _readResponseBytes(response, onProgress);
-      final dir = await Directory.systemTemp.createTemp('apk_info_tool_plus_$prefix');
+      final dir =
+          await Directory.systemTemp.createTemp('apk_info_tool_plus_$prefix');
       final file = File(path.join(dir.path, path.basename(uri.path)));
       await file.writeAsBytes(bytes, flush: true);
       return file;
@@ -332,8 +489,9 @@ class ToolDownloader {
       if (rootPrefix.isNotEmpty && !file.name.startsWith(rootPrefix)) {
         continue;
       }
-      final relative =
-          rootPrefix.isNotEmpty ? file.name.substring(rootPrefix.length) : file.name;
+      final relative = rootPrefix.isNotEmpty
+          ? file.name.substring(rootPrefix.length)
+          : file.name;
       if (relative.isEmpty) {
         continue;
       }
@@ -448,17 +606,14 @@ class ToolDownloader {
     if (pathValue.contains(';')) {
       return pathValue.split(';').last;
     }
-    final versionMatch =
-        RegExp(r'<revision>\s*<major>(\d+)</major>\s*<minor>(\d+)</minor>\s*<micro>(\d+)</micro>')
-            .firstMatch(body);
+    final versionMatch = RegExp(
+            r'<revision>\s*<major>(\d+)</major>\s*<minor>(\d+)</minor>\s*<micro>(\d+)</micro>')
+        .firstMatch(body);
     if (versionMatch == null) {
       return null;
     }
-    return [
-      versionMatch.group(1),
-      versionMatch.group(2),
-      versionMatch.group(3)
-    ].join('.');
+    return [versionMatch.group(1), versionMatch.group(2), versionMatch.group(3)]
+        .join('.');
   }
 
   static ArchiveInfo? _findArchive(RemotePackage package, String hostOs) {
@@ -476,8 +631,7 @@ class ToolDownloader {
         continue;
       }
       final completeBody = completeMatch.group(1) ?? '';
-      final urlMatch =
-          RegExp(r'<url>([^<]+)</url>').firstMatch(completeBody);
+      final urlMatch = RegExp(r'<url>([^<]+)</url>').firstMatch(completeBody);
       if (urlMatch == null) {
         continue;
       }
@@ -499,8 +653,7 @@ class ToolDownloader {
         continue;
       }
       final completeBody = completeMatch.group(1) ?? '';
-      final urlMatch =
-          RegExp(r'<url>([^<]+)</url>').firstMatch(completeBody);
+      final urlMatch = RegExp(r'<url>([^<]+)</url>').firstMatch(completeBody);
       if (urlMatch == null) {
         continue;
       }

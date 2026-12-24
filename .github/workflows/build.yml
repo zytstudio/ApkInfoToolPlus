@@ -95,6 +95,77 @@ jobs:
             build/windows/x64/installer/Release/*.exe
             build/windows/x64/installer/Release/*.zip
 
+  build-windows-arm64:
+    needs: prepare-version
+    runs-on: windows-11-arm
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Flutter (ARM64)
+        shell: pwsh
+        run: |
+          git clone --depth 1 --branch stable --single-branch https://github.com/flutter/flutter.git "C:\flutter"
+          & "C:\flutter\bin\flutter.bat" config --enable-windows-desktop
+          & "C:\flutter\bin\flutter.bat" --version
+          echo "C:\flutter\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+
+      - name: Sync pubspec version
+        shell: bash
+        env:
+          VERSION: ${{ needs.prepare-version.outputs.version }}
+        run: |
+          set -euo pipefail
+          python - << 'PY'
+          import os
+          import re
+
+          version = os.environ["VERSION"]
+          with open("pubspec.yaml", "r", encoding="utf-8") as f:
+              content = f.read()
+          content = re.sub(r"^version:\s*.*$", f"version: {version}", content, flags=re.M)
+          with open("pubspec.yaml", "w", encoding="utf-8") as f:
+              f.write(content)
+          PY
+
+      - name: Install Dependencies
+        run: |
+          flutter pub get
+          dart run build_runner build
+
+      - name: Build Windows ARM64
+        run: flutter build windows --release
+
+      - name: Verify ARM64 binaries
+        shell: pwsh
+        run: |
+          $targets = @(
+            "build/windows/arm64/runner/Release/apk_info_tool_plus.exe",
+            "build/windows/arm64/runner/Release/flutter_windows.dll"
+          )
+          foreach ($target in $targets) {
+            $bytes = [System.IO.File]::ReadAllBytes($target)
+            $peOffset = [BitConverter]::ToInt32($bytes, 0x3C)
+            $machine = [BitConverter]::ToUInt16($bytes, $peOffset + 4)
+            if ($machine -ne 0xAA64) {
+              throw ("Unexpected PE machine 0x{0:X4} for {1}" -f $machine, $target)
+            }
+            Write-Host "$target is ARM64"
+          }
+
+      - name: Create ZIP Package
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p build/windows/arm64/installer/Release
+          cd build/windows/arm64/runner/Release
+          7z a ../../installer/Release/ApkInfoToolPlus-Windows-arm64-${{ needs.prepare-version.outputs.version }}.zip *
+
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-arm64-release
+          path: build/windows/arm64/installer/Release/*.zip
+
   build-macos:
     needs: prepare-version
     runs-on: macos-latest
@@ -150,6 +221,72 @@ jobs:
         with:
           name: macos-dmg
           path: build/macos/*.dmg
+
+  build-macos-arm64:
+    needs: prepare-version
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          architecture: 'arm64'
+          cache: true
+
+      - name: Sync pubspec version
+        shell: bash
+        env:
+          VERSION: ${{ needs.prepare-version.outputs.version }}
+        run: |
+          set -euo pipefail
+          python - << 'PY'
+          import os
+          import re
+
+          version = os.environ["VERSION"]
+          with open("pubspec.yaml", "r", encoding="utf-8") as f:
+              content = f.read()
+          content = re.sub(r"^version:\s*.*$", f"version: {version}", content, flags=re.M)
+          with open("pubspec.yaml", "w", encoding="utf-8") as f:
+              f.write(content)
+          PY
+
+      - name: Install create-dmg
+        run: brew install create-dmg
+
+      - name: Build macOS ARM64
+        run: |
+          flutter config --enable-macos-arm64-only
+          flutter pub get
+          dart run build_runner build
+          flutter build macos --release
+
+      - name: Verify ARM64 binary
+        run: |
+          set -euo pipefail
+          archs="$(lipo -archs "build/macos/Build/Products/Release/ApkInfoToolPlus.app/Contents/MacOS/ApkInfoToolPlus")"
+          echo "Architectures: ${archs}"
+          [[ " ${archs} " == *" arm64 "* ]]
+          [[ " ${archs} " != *" x86_64 "* ]]
+
+      - name: Create DMG
+        run: |
+          create-dmg \
+            --volname "ApkInfoToolPlus ${{ needs.prepare-version.outputs.version }} (arm64)" \
+            --window-pos 200 120 \
+            --window-size 800 400 \
+            --icon-size 100 \
+            --icon "ApkInfoToolPlus.app" 200 190 \
+            --hide-extension "ApkInfoToolPlus.app" \
+            --app-drop-link 600 185 \
+            "build/macos/ApkInfoToolPlus-${{ needs.prepare-version.outputs.version }}-arm64.dmg" \
+            "build/macos/Build/Products/Release/ApkInfoToolPlus.app"
+
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: macos-arm64-dmg
+          path: build/macos/*-arm64.dmg
 
   build-linux:
     needs: prepare-version
@@ -261,8 +398,108 @@ jobs:
           name: linux-appimage
           path: '*.AppImage'
 
+  build-linux-arm64:
+    needs: prepare-version
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Flutter (ARM64)
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone --depth 1 --branch stable --single-branch https://github.com/flutter/flutter.git "$HOME/flutter"
+          echo "$HOME/flutter/bin" >> "$GITHUB_PATH"
+          "$HOME/flutter/bin/flutter" config --enable-linux-desktop
+          "$HOME/flutter/bin/flutter" --version
+
+      - name: Sync pubspec version
+        shell: bash
+        env:
+          VERSION: ${{ needs.prepare-version.outputs.version }}
+        run: |
+          set -euo pipefail
+          python - << 'PY'
+          import os
+          import re
+
+          version = os.environ["VERSION"]
+          with open("pubspec.yaml", "r", encoding="utf-8") as f:
+              content = f.read()
+          content = re.sub(r"^version:\s*.*$", f"version: {version}", content, flags=re.M)
+          with open("pubspec.yaml", "w", encoding="utf-8") as f:
+              f.write(content)
+          PY
+
+      - name: Install Dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y cmake clang ninja-build pkg-config libgtk-3-dev
+
+          flutter pub get
+          dart run build_runner build
+
+      - name: Build Linux ARM64
+        run: flutter build linux --release
+
+      - name: Verify ARM64 binary
+        run: |
+          set -euo pipefail
+          binary="build/linux/arm64/release/bundle/apk_info_tool_plus"
+          file "$binary"
+          machine="$(readelf -h "$binary" | awk '/Machine:/{print $2}')"
+          test "$machine" = "AArch64"
+
+      - name: Create AppImage
+        run: |
+          set -euo pipefail
+          wget https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-aarch64.AppImage -O appimagetool
+          chmod +x appimagetool
+          export APPIMAGE_EXTRACT_AND_RUN=1
+
+          mkdir -p AppDir
+          cp -r build/linux/arm64/release/bundle AppDir/app
+          chmod +x AppDir/app/apk_info_tool_plus
+          chmod +x AppDir/app/lib/*.so*
+
+          mkdir -p AppDir/usr/share/{applications,icons/hicolor/256x256/apps}
+          cat > AppDir/usr/share/applications/apk-info-tool-plus.desktop << EOF
+          [Desktop Entry]
+          Name=ApkInfoToolPlus
+          Exec=AppRun
+          Icon=apk_info_tool_plus
+          Type=Application
+          Categories=Development;
+          Terminal=false
+          Version=1.0
+          EOF
+
+          cp assets/image/icon.png AppDir/usr/share/icons/hicolor/256x256/apps/apk_info_tool_plus.png
+          cp AppDir/usr/share/applications/apk-info-tool-plus.desktop AppDir/
+          cp assets/image/icon.png AppDir/apk_info_tool_plus.png
+
+          cat > AppDir/AppRun << EOF
+          #!/bin/bash
+          HERE=\$(dirname \$(readlink -f "\${0}"))
+          export LD_LIBRARY_PATH=\${HERE}/usr/lib:\$LD_LIBRARY_PATH
+          cd \${HERE}/app
+          exec ./apk_info_tool_plus "\$@"
+          EOF
+          chmod +x AppDir/AppRun
+
+          ARCH=arm64 ./appimagetool --appimage-extract-and-run AppDir \
+            ApkInfoToolPlus-${{ needs.prepare-version.outputs.version }}-arm64.AppImage
+
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-arm64-appimage
+          path: '*.AppImage'
+
   create-release:
-    needs: [prepare-version, build-windows, build-macos, build-linux]
+    needs: [prepare-version, build-windows, build-windows-arm64, build-macos, build-macos-arm64, build-linux, build-linux-arm64]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -282,5 +519,8 @@ jobs:
           files: |
             windows-release/*.exe
             windows-release/*.zip
+            windows-arm64-release/*.zip
             macos-dmg/*.dmg
+            macos-arm64-dmg/*.dmg
             linux-appimage/*.AppImage
+            linux-arm64-appimage/*.AppImage

@@ -68,10 +68,12 @@ Grab the latest release for your platform from [Releases](https://github.com/ven
 
 | Platform | Format | Notes |
 |----------|--------|-------|
-| Windows | `.exe` | Installer |
-| Windows | `.zip` | Portable, run directly |
-| macOS | `.dmg` | Disk image |
-| Linux | `.AppImage` | Executable |
+| Windows x64 | `.exe` | Installer |
+| Windows x64 | `.zip` | Portable, run directly |
+| Windows ARM64 | `.zip` | Portable, run directly |
+| macOS | `.dmg` | Disk image (universal by default, plus an ARM64-only build) |
+| Linux x64 | `.AppImage` | Executable |
+| Linux ARM64 | `.AppImage` | Executable |
 
 ## Built-in APK Parser
 
@@ -146,6 +148,8 @@ The app supports the following languages. Language files are located in `assets/
 ## Android SDK Tools (Optional)
 
 The built-in parser covers most use cases. For ADB installation or signature verification, you can download the required tools (adb / aapt2 / apksigner) with one click in the app **Settings** — no manual Android SDK setup needed.
+
+On Linux arm64, the app automatically downloads aarch64 static tools built from AOSP source by the community. apksigner still requires a Java runtime on the system.
 
 ## Contributing
 

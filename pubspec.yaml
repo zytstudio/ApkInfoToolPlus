@@ -43,7 +43,7 @@ dev_dependencies:
   riverpod_lint: ^3.0.3
   riverpod_generator: ^4.0.0+1
   build_runner: ^2.15.1
-  freezed: ^3.2.3
+  freezed: ^4.0.1
 
 flutter:
   uses-material-design: true
